@@ -1,16 +1,23 @@
-# React + Vite
+# Sinal Amarelo
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+App mobile de apoio à segurança contra incêndio: leitura de QR code dos equipamentos,
+avisos e pendências, dados da empresa e registro de ocorrências.
 
-Currently, two official plugins are available:
+Por enquanto é só o frontend (React + Vite), com dados de exemplo em `src/data/mock.js`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Rodar
 
-## React Compiler
+```bash
+npm install
+npm run dev
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Qualquer e-mail e senha entram. O tutorial aparece só no primeiro login; para ver de novo,
+use **Empresa > Ver o tutorial de novo**.
 
-## Expanding the Oxlint configuration
+## Estrutura
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- `src/App.jsx`: fluxo intro > login > tutorial > app
+- `src/lib/navigation.jsx`: pilha de telas com transições nativas (push estilo iOS, modal em cartão, voltar arrastando da borda)
+- `src/screens/`: uma tela por arquivo
+- `src/components/`: marca, barra superior, folha inferior e toast
