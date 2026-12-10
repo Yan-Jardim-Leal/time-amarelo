@@ -1,7 +1,8 @@
 import { MOEDA, RS, termos } from '../data/registros'
 import { acharItem, ondeFica } from './elementos-store'
 import { etapaAtual, finalizado } from './registros-store'
-import { dataBR, dataHoraBR } from './formatar'
+import { dataBR, dataHoraBR, textoNaoConformidades, textoResultados } from './formatar'
+import { nomeAnexo } from './anexos'
 
 /*
  * Colunas de cada RS na exportação, seguindo a lista de campos do RS 1 ao RS 10.
@@ -54,10 +55,10 @@ function observacoes(r, incluirRelato = true) {
 }
 
 function anexos(r) {
-  const nomes = [...(r.relato.anexos || [])]
+  const nomes = [...(r.relato.anexos || [])].map(nomeAnexo)
   let fotos = 0
   for (const d of Object.values(r.etapas || {})) {
-    nomes.push(...(d.anexos || []))
+    nomes.push(...(d.anexos || []).map(nomeAnexo))
     for (const x of Object.values(d.valores || {})) if (Array.isArray(x) && String(x[0]).startsWith('foto:')) fotos += x.length
   }
   if (fotos) nomes.push(`${fotos} ${fotos === 1 ? 'foto' : 'fotos'}`)
@@ -107,6 +108,14 @@ const anomaliaOuAcao = (titulo, rotuloItem) => [
   RUBRICA,
 ]
 
+// Manutenções: a operação feita, o resultado de cada item e o relatório (um só para todos os itens)
+function acao(rotuloItem) {
+  const c = anomaliaOuAcao('Ação', rotuloItem)
+  c[2] = col('Ref. Relatório', (r) => refRelatorio(r, ev(r, 'intervencao', 'refRelatorio')), null, 1.1)
+  c.splice(3, 0, col('Operação', (r) => v(r, 'operacao'), null, 1.2), col('Resultado', (r) => textoResultados(ev(r, 'intervencao', 'resultados')), null, 1.4))
+  return c
+}
+
 export const COLUNAS = {
   RS1: [
     DATA,
@@ -115,6 +124,7 @@ export const COLUNAS = {
     col('Entidade', (r) => parte(r, 'entidade', 'responsavel', 'Entidade'), null, 1.2),
     col('Nome', (r) => parte(r, 'entidade', 'responsavel', 'Nome')),
     col('Função', (r) => parte(r, 'entidade', 'responsavel', 'Função')),
+    col('Não conformidades e prazos', (r) => textoNaoConformidades(ev(r, 'entidade', 'naoConformidades')), null, 1.8),
     CUSTO,
     OBS,
     RUBRICA,
@@ -129,8 +139,8 @@ export const COLUNAS = {
     c.splice(4, 0, col('Impacto', (r) => v(r, 'impacto'), null, 0.85), col('Prazo', (r) => v(r, 'prazo'), 'data', 1))
     return c
   })(),
-  RS4: anomaliaOuAcao('Ação', 'Instalação'),
-  RS5: anomaliaOuAcao('Ação', 'Equipamento'),
+  RS4: acao('Instalação'),
+  RS5: acao('Equipamento'),
   RS6: [
     col('Início', (r) => (v(r, 'inicio') ? dataHoraBR(v(r, 'inicio')) : ''), null, 1.1),
     col('Fim', (r) => (ev(r, 'conclusao', 'fim') ? dataHoraBR(ev(r, 'conclusao', 'fim')) : ''), null, 1.1),

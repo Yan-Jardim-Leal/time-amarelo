@@ -27,6 +27,23 @@ export function dinheiro(v) {
   return `${MOEDA} ${n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 }
 
+/** Resultado por item agrupado: "Conforme: EX-014, EX-015. Não conforme: HD-03." */
+export function textoResultados(v) {
+  const grupos = {}
+  for (const [id, r] of Object.entries(v || {})) (grupos[r] ||= []).push(id)
+  return Object.entries(grupos)
+    .map(([r, ids]) => `${r}: ${ids.join(', ')}`)
+    .join('. ')
+}
+
+/** "Porta corta-fogo encravada (IN-PCF-B), até 10/01/2027; ..." */
+export function textoNaoConformidades(lista) {
+  return (lista || [])
+    .filter((n) => n.descricao?.trim())
+    .map((n) => `${n.descricao.trim()}${n.item ? ` (${n.item})` : ''}${n.prazo ? `, até ${dataBR(n.prazo)}` : ''}`)
+    .join('; ')
+}
+
 /** Texto de exibição para o valor de um campo definido em src/data/registros.js */
 export function valorCampo(campo, v) {
   if (v === undefined || v === null || v === '') return ''
@@ -49,6 +66,10 @@ export function valorCampo(campo, v) {
       return 'Assinado'
     case 'checklist':
       return ''
+    case 'resultados':
+      return textoResultados(v)
+    case 'naoConformidades':
+      return textoNaoConformidades(v)
     default:
       return String(v)
   }

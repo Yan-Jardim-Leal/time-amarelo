@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useAnimate } from 'motion/react'
-import { Download, MapPin, Printer, QrCode, Trash2 } from 'lucide-react'
+import { Download, MapPin, Plus, Printer, QrCode, Trash2 } from 'lucide-react'
 import TopBar from '../components/TopBar'
+import BottomSheet from '../components/BottomSheet'
+import ListaOperacoes from '../components/Operacoes'
 import { useToast } from '../components/Toast'
 import { AlertasEditor, PerfisChips, rotuloDias } from '../components/AlertasEditor'
 import { useNav } from '../lib/navigation'
 import {
   acharItem,
   andaresDe,
+  novaOperacao,
+  operacoesSugeridas,
+  ordenarAndares,
   removerElemento,
   salvarElemento,
   somarMeses,
@@ -16,10 +21,15 @@ import {
 } from '../lib/elementos-store'
 import { hoje } from '../data/registros'
 import { baixarEtiquetas, imprimirEtiquetas, qrDataURL, conteudoQR } from '../lib/qr'
-
-const PERIODOS = [1, 3, 6, 12, 24, 60]
+import { NOMES, PERIODOS, REFERENCIAS, operacoesDoTipo, periodo, rotuloPeriodo } from '../data/operacoes'
+import { dataBR } from '../lib/formatar'
+import { mapAtual } from '../lib/map-store'
+import { usePermissoes } from '../lib/cargos'
+import SoConsulta from '../components/SoConsulta'
 
 export default function EquipamentoForm({ id, categoria = 'equipamento' }) {
+  const { pode } = usePermissoes()
+  const leitura = !pode('equipamentos')
   const nav = useNav()
   const toast = useToast()
   const todos = useElementos()
@@ -35,16 +45,15 @@ export default function EquipamentoForm({ id, categoria = 'equipamento' }) {
         andar: '',
         local: '',
         posicao: '',
-        ultimaInspecao: hoje(),
-        periodicidade: 12,
-        proximaManutencao: somarMeses(hoje(), 12),
+        operacoes: [],
         responsaveis: [],
         alertas: null,
         planta: null,
       },
   )
-  // A próxima data acompanha última + periodicidade até a pessoa mudá-la à mão
-  const [proxManual, setProxManual] = useState(!!existente)
+  // Num cadastro novo, as operações acompanham o tipo até a pessoa mexer nelas
+  const [opsTocadas, setOpsTocadas] = useState(!!existente)
+  const [editando, setEditando] = useState(null) // { op, novo }
   const [erros, setErros] = useState([])
   const [confirmar, setConfirmar] = useState(false)
   const [scope, animate] = useAnimate()
@@ -52,15 +61,15 @@ export default function EquipamentoForm({ id, categoria = 'equipamento' }) {
   const ehEquip = v.categoria === 'equipamento'
   const mesmos = todos.filter((e) => e.categoria === v.categoria)
   const tipos = [...new Set(mesmos.map((e) => e.tipo))].sort()
-  const andares = andaresDe(todos)
+  // Os pisos informados no primeiro acesso (ou os edifícios do MAP) também viram sugestão
+  const map = mapAtual()
+  const andares = ordenarAndares([...andaresDe(todos), ...(map?.andares || []), ...(map?.edificios || []).map((e) => e.nome)])
   const locais = [...new Set(todos.filter((e) => !v.andar || e.andar === v.andar).map((e) => e.local))].sort()
 
   function mudar(campo, valor) {
     setV((s) => {
       const n = { ...s, [campo]: valor }
-      if (!proxManual && (campo === 'ultimaInspecao' || campo === 'periodicidade') && n.ultimaInspecao) {
-        n.proximaManutencao = somarMeses(n.ultimaInspecao, n.periodicidade)
-      }
+      if (campo === 'tipo' && !opsTocadas) n.operacoes = operacoesSugeridas(valor.trim(), hoje())
       return n
     })
     if (erros.includes(campo)) setErros((e) => e.filter((x) => x !== campo))
@@ -83,6 +92,26 @@ export default function EquipamentoForm({ id, categoria = 'equipamento' }) {
     toast(existente ? `${codigo} atualizado.` : `${codigo} cadastrado.`)
     nav.pop()
   }
+
+  function guardarOperacao(op) {
+    setOpsTocadas(true)
+    setV((s) => ({
+      ...s,
+      operacoes: s.operacoes.some((o) => o.id === op.id) ? s.operacoes.map((o) => (o.id === op.id ? op : o)) : [...s.operacoes, op],
+    }))
+    setEditando(null)
+  }
+
+  function removerOperacao(id) {
+    setOpsTocadas(true)
+    setV((s) => ({ ...s, operacoes: s.operacoes.filter((o) => o.id !== id) }))
+    setEditando(null)
+  }
+
+  // Operações do catálogo para o tipo que ainda não estão na lista
+  const sugeridas = operacoesDoTipo(v.tipo.trim()).filter(
+    (o) => NOMES.includes(o.nome) && !v.operacoes.some((x) => x.nome.toLowerCase() === o.nome.toLowerCase()),
+  )
 
   function excluir() {
     if (!confirmar) return setConfirmar(true)
@@ -121,6 +150,9 @@ export default function EquipamentoForm({ id, categoria = 'equipamento' }) {
       <TopBar title={existente ? existente.id : ehEquip ? 'Novo equipamento' : 'Nova instalação'} />
 
       <div className="eq-form-inner" ref={scope}>
+        <SoConsulta acao="equipamentos" texto="O seu cargo vê o cadastro, mas não o altera." />
+        {/* Sem permissão, o formulário inteiro fica só de leitura */}
+        <fieldset className="so-leitura" disabled={leitura}>
         {!existente && (
           <div className="segmented segmented-inline" role="tablist">
             {[
@@ -157,31 +189,29 @@ export default function EquipamentoForm({ id, categoria = 'equipamento' }) {
         </section>
 
         <section className="panel">
-          <h3 className="section-title">Manutenção periódica</h3>
-          {campo('ultimaInspecao', 'Última manutenção', { tipo: 'date' })}
-          <fieldset className="field">
-            <legend className="field-label">A cada</legend>
-            <div className="chips">
-              {PERIODOS.map((m) => (
-                <button key={m} type="button" className={Number(v.periodicidade) === m ? 'chip chip-on' : 'chip'} onClick={() => mudar('periodicidade', m)}>
-                  {m === 1 ? '1 mês' : m % 12 === 0 ? `${m / 12} ${m === 12 ? 'ano' : 'anos'}` : `${m} meses`}
-                </button>
-              ))}
+          <h3 className="section-title">Operações de manutenção</h3>
+          <p className="panel-muted">Cada operação tem o próprio ciclo. A próxima data conta a partir da última vez que foi feita.</p>
+          <ListaOperacoes operacoes={v.operacoes} onEditar={(op) => setEditando({ op, novo: false })} />
+          {sugeridas.length > 0 && (
+            <div className="ops-sugestoes">
+              <span className="field-label">Sugeridas para {v.tipo.trim().toLowerCase()}</span>
+              <div className="chips">
+                {sugeridas.map((o) => (
+                  <button
+                    key={o.nome}
+                    type="button"
+                    className="chip"
+                    onClick={() => guardarOperacao(novaOperacao({ ...o, ultima: hoje() }))}
+                  >
+                    <Plus size={14} /> {o.nome}, {periodo(o.periodicidade)}
+                  </button>
+                ))}
+              </div>
             </div>
-          </fieldset>
-          <div className="field">
-            <label htmlFor="eq-proximaManutencao">Próxima manutenção</label>
-            <input
-              id="eq-proximaManutencao"
-              className="input"
-              type="date"
-              value={v.proximaManutencao || ''}
-              onChange={(e) => {
-                setProxManual(true)
-                mudar('proximaManutencao', e.target.value)
-              }}
-            />
-          </div>
+          )}
+          <button type="button" className="btn btn-ghost" onClick={() => setEditando({ op: novaOperacao({ ultima: hoje() }), novo: true })}>
+            <Plus size={18} /> Nova operação
+          </button>
         </section>
 
         <section className="panel">
@@ -215,7 +245,102 @@ export default function EquipamentoForm({ id, categoria = 'equipamento' }) {
             <Trash2 size={18} /> {confirmar ? `Toque de novo para excluir ${existente.id}` : 'Excluir'}
           </button>
         )}
+        </fieldset>
       </div>
+
+      <BottomSheet open={!!editando} onClose={() => setEditando(null)} label="Operação de manutenção">
+        {editando && (
+          <EditorOperacao
+            key={editando.op.id}
+            inicial={editando.op}
+            novo={editando.novo}
+            onGuardar={guardarOperacao}
+            onRemover={() => removerOperacao(editando.op.id)}
+          />
+        )}
+      </BottomSheet>
+    </div>
+  )
+}
+
+/* ---------- Editor de uma operação ---------- */
+
+function EditorOperacao({ inicial, novo, onGuardar, onRemover }) {
+  const [op, setOp] = useState(inicial)
+  const [erro, setErro] = useState(false)
+  const meses = Number(op.periodicidade) || 0
+  const proxima = op.ultima && meses > 0 ? somarMeses(op.ultima, meses) : ''
+
+  function guardar() {
+    if (!op.nome.trim() || meses < 1) return setErro(true)
+    onGuardar({ ...op, nome: op.nome.trim(), referencia: op.referencia.trim(), periodicidade: meses, proxima })
+  }
+
+  return (
+    <div className="op-editor">
+      <h2 className="display equip-id">{novo ? 'Nova operação' : inicial.nome}</h2>
+
+      <div className={erro && !op.nome.trim() ? 'field field-erro' : 'field'}>
+        <label htmlFor="op-nome">
+          Nome<span className="req"> (obrigatório)</span>
+        </label>
+        <input id="op-nome" className="input" list="op-nomes" value={op.nome} placeholder="Ex.: Manutenção anual" onChange={(e) => setOp({ ...op, nome: e.target.value })} />
+        <datalist id="op-nomes">
+          {NOMES.map((n) => (
+            <option key={n} value={n} />
+          ))}
+        </datalist>
+      </div>
+
+      <fieldset className={erro && meses < 1 ? 'field field-erro' : 'field'}>
+        <legend className="field-label">A cada</legend>
+        <div className="chips">
+          {PERIODOS.map((m) => (
+            <button key={m} type="button" className={meses === m ? 'chip chip-on' : 'chip'} aria-pressed={meses === m} onClick={() => setOp({ ...op, periodicidade: m })}>
+              {rotuloPeriodo(m)}
+            </button>
+          ))}
+        </div>
+        <label className="op-meses">
+          <input className="input" type="number" min="1" inputMode="numeric" value={op.periodicidade} onChange={(e) => setOp({ ...op, periodicidade: e.target.value })} />
+          meses
+        </label>
+      </fieldset>
+
+      <div className="field">
+        <label htmlFor="op-ref">Referência técnica</label>
+        <input id="op-ref" className="input" list="op-refs" value={op.referencia} placeholder="Ex.: NP 4413" onChange={(e) => setOp({ ...op, referencia: e.target.value })} />
+        <datalist id="op-refs">
+          {REFERENCIAS.map((n) => (
+            <option key={n} value={n} />
+          ))}
+        </datalist>
+      </div>
+
+      <div className="field">
+        <label htmlFor="op-ultima">Última vez feita</label>
+        <input id="op-ultima" className="input" type="date" max={hoje()} value={op.ultima} onChange={(e) => setOp({ ...op, ultima: e.target.value })} />
+      </div>
+
+      <p className="op-editor-prox">
+        {proxima ? (
+          <>
+            Próxima em <strong>{dataBR(proxima)}</strong>, {periodo(meses)} a partir da última.
+          </>
+        ) : (
+          'Sem data: a contagem começa quando a primeira vez for registrada.'
+        )}
+      </p>
+
+      <motion.button type="button" className="btn btn-primary" whileTap={{ scale: 0.97 }} onClick={guardar}>
+        {novo ? 'Adicionar operação' : 'Pronto'}
+      </motion.button>
+      {!novo && (
+        <button type="button" className="btn btn-ghost btn-danger-text" onClick={onRemover}>
+          <Trash2 size={18} /> Remover operação
+        </button>
+      )}
+      <p className="panel-muted">As mudanças valem depois de salvar o cadastro.</p>
     </div>
   )
 }

@@ -1,10 +1,14 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Bell, Building2, CalendarClock, ChevronRight, ClipboardPen, FolderOpen, Map as MapIcon, QrCode, Wrench } from 'lucide-react'
+import { Bell, Building2, CalendarClock, ChevronRight, ClipboardPen, FolderOpen, Map as MapIcon, QrCode, Wrench, DatabaseBackup } from 'lucide-react'
 import { useNav } from '../lib/navigation'
 import { finalizado, paraAssinar, useRegistros } from '../lib/registros-store'
-import { avisos, empresa, iniciais, primeiroNome } from '../data/mock'
+import { avisos, iniciais, primeiroNome } from '../data/mock'
 import { pendenciasDe, useElementos } from '../lib/elementos-store'
+import { pendenciasDePrazos, usePrazos } from '../lib/prazos'
 import { usePerfil } from '../lib/perfil'
+import { usePermissoes } from '../lib/cargos'
+import SoConsulta from '../components/SoConsulta'
+import TrocarEdificio from '../components/TrocarEdificio'
 
 // Entrada orquestrada só na primeira vez que a home aparece.
 const LISTA = { hidden: {}, show: { transition: { staggerChildren: 0.06, delayChildren: 0.15 } } }
@@ -16,7 +20,10 @@ const TAP = { scale: 0.97 }
 
 export default function Home() {
   const nav = useNav()
-  const pendencias = pendenciasDe(useElementos())
+  const { cargo, pode } = usePermissoes()
+  // Prazos legais (próximo simulacro, inspeção regular...) entram junto com as manutenções
+  const prazosLegais = usePrazos()
+  const pendencias = [...pendenciasDePrazos(prazosLegais), ...pendenciasDe(useElementos())]
   const criticas = pendencias.filter((p) => p.nivel === 'critico').length
   const eu = usePerfil()
   const todos = useRegistros()
@@ -38,6 +45,7 @@ export default function Home() {
     { tela: 'planta', nome: 'Planta', Icone: MapIcon },
     { tela: 'manutencoes', nome: 'Manutenções', Icone: CalendarClock, n: criticas },
     { tela: 'company', nome: 'Empresa', Icone: Building2 },
+    ...(pode('exportar') ? [{ tela: 'backup', nome: 'Backup', Icone: DatabaseBackup, desc: 'Guardar ou restaurar todos os dados' }] : []),
   ]
 
   return (
@@ -46,7 +54,10 @@ export default function Home() {
         <motion.header className="home-head" variants={ITEM}>
           <div>
             <p className="home-hello">Olá, {primeiroNome(eu.nome)}</p>
-            <p className="home-company">{empresa.nome}</p>
+            <p className="home-company">
+              <TrocarEdificio />
+            </p>
+            <span className={cargo.id === 'consultor' ? 'cargo-tag cargo-tag-consultor' : 'cargo-tag'}>{cargo.nome}</span>
           </div>
           <motion.button
             type="button"
@@ -97,6 +108,13 @@ export default function Home() {
           </span>
         </motion.button>
 
+        {!pode('registrar') && (
+          <motion.div variants={ITEM}>
+            <SoConsulta />
+          </motion.div>
+        )}
+
+        {pode('registrar') && (
         <motion.button
           type="button"
           variants={ITEM}
@@ -111,6 +129,7 @@ export default function Home() {
           </span>
           <ChevronRight size={20} style={{ marginLeft: 'auto' }} />
         </motion.button>
+        )}
 
         <motion.ul variants={ITEM} className="menu">
           {ATALHOS.map(({ tela, params, nome, desc, Icone, n }) => (

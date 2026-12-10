@@ -1,27 +1,30 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { BellRing, CalendarCheck, ChevronRight, Mail, MessageSquareWarning, Pencil, RotateCcw } from 'lucide-react'
+import { BellRing, CalendarClock, Check, ChevronRight, Mail, MessageSquareWarning, Pencil, RotateCcw, Scale } from 'lucide-react'
 import TopBar from '../components/TopBar'
 import BottomSheet from '../components/BottomSheet'
 import { useToast } from '../components/Toast'
 import { AlertasEditor, PerfisChips, rotuloDias } from '../components/AlertasEditor'
+import ListaOperacoes, { Ciclo, registrarOperacaoDe } from '../components/Operacoes'
 import { useNav } from '../lib/navigation'
 import {
-  alertasDe,
   diasAte,
   ondeFica,
-  registrarManutencao,
   responsaveisDe,
   salvarConfigAlertas,
   salvarElemento,
   statusDe,
+  statusOp,
   useConfigAlertas,
   useElementos,
 } from '../lib/elementos-store'
 import { dispararAlertas, limparLogAlertas, textoAlerta, useLogAlertas } from '../lib/alertas'
 import { dataHoraBR } from '../lib/formatar'
 import { formatarData } from '../data/mock'
-import { hoje } from '../data/registros'
+import { periodo } from '../data/operacoes'
+import { concluirPrazo, usePrazos } from '../lib/prazos'
+import { usePermissoes } from '../lib/cargos'
+import SoConsulta from '../components/SoConsulta'
 
 const GRUPOS = [
   { id: 'vencidas', nome: 'Vencidas', teste: (d) => d < 0 },
@@ -30,31 +33,28 @@ const GRUPOS = [
   { id: 'depois', nome: 'Mais adiante', teste: (d) => d > 90 },
 ]
 
-function periodo(m) {
-  if (m === 1) return 'todo mês'
-  if (m % 12 === 0) return m === 12 ? 'todo ano' : `a cada ${m / 12} anos`
-  return `a cada ${m} meses`
-}
-
 function quando(d) {
   if (!Number.isFinite(d)) return 'Sem data'
   if (d < 0) return `venceu há ${-d} ${-d === 1 ? 'dia' : 'dias'}`
   if (d === 0) return 'vence hoje'
-  return `em ${d} ${d === 1 ? 'dia' : 'dias'}`
+  if (d <= 60) return `em ${d} ${d === 1 ? 'dia' : 'dias'}`
+  const meses = Math.round(d / 30.4)
+  return meses < 24 ? `em ${meses} meses` : `em ${Math.round(meses / 12)} anos`
 }
 
 export default function Manutencoes() {
+  const nav = useNav()
   const todos = useElementos()
   const config = useConfigAlertas()
   const [aberto, setAberto] = useState(null)
   const [aba, setAba] = useState('agenda')
   const sel = aberto && todos.find((e) => e.id === aberto)
 
+  // Uma linha por operação: cada uma vence no próprio ciclo
   const comData = todos
-    .filter((e) => e.proximaManutencao)
-    .map((e) => ({ el: e, d: diasAte(e.proximaManutencao) }))
+    .flatMap((el) => (el.operacoes || []).filter((op) => op.proxima).map((op) => ({ el, op, d: diasAte(op.proxima) })))
     .sort((a, b) => a.d - b.d)
-  const contagem = (st) => todos.filter((e) => statusDe(e) === st).length
+  const contagem = (st) => comData.filter((x) => statusOp(x.op) === st).length
 
   return (
     <div className="screen manut">
@@ -68,7 +68,7 @@ export default function Manutencoes() {
           </div>
           <div className="resumo-item resumo-warn">
             <strong>{contagem('pendente')}</strong>
-            <span>em 30 dias</span>
+            <span>perto de vencer</span>
           </div>
           <div className="resumo-item resumo-ok">
             <strong>{contagem('ok')}</strong>
@@ -99,6 +99,7 @@ export default function Manutencoes() {
           >
             {aba === 'agenda' && (
               <div className="manut-grupos">
+                <PrazosLegais onAbrir={(codigo) => nav.push('registroDetalhe', { codigo })} />
                 {GRUPOS.map((g) => {
                   const itens = comData.filter((x) => g.teste(x.d))
                   if (!itens.length) return null
@@ -108,23 +109,22 @@ export default function Manutencoes() {
                         {g.nome} <span className="seg-count">{itens.length}</span>
                       </h3>
                       <ul className="eq-list eq-list-flat">
-                        {itens.map(({ el, d }) => (
-                          <li key={el.id}>
-                            <button type="button" className={`eq-row manut-row manut-${statusDe(el)}`} onClick={() => setAberto(el.id)}>
+                        {itens.map(({ el, op, d }) => (
+                          <li key={`${el.id}:${op.id}`}>
+                            <button type="button" className={`eq-row manut-row manut-${statusOp(op)}`} onClick={() => setAberto(el.id)}>
                               <span className="manut-date">
-                                <strong>{formatarData(el.proximaManutencao).slice(0, 5)}</strong>
-                                <span>{el.proximaManutencao.slice(0, 4)}</span>
+                                <strong>{formatarData(op.proxima).slice(0, 5)}</strong>
+                                <span>{op.proxima.slice(0, 4)}</span>
                               </span>
                               <span className="eq-main">
                                 <strong>
                                   {el.id} <span className="pick-type">{el.tipo}</span>
                                 </strong>
-                                <span>
-                                  {quando(d)}, {periodo(el.periodicidade)}
-                                </span>
+                                <span className="manut-op">{op.nome}</span>
+                                <Ciclo op={op} />
                                 <span className="eq-next">
-                                  <BellRing size={12} /> {alertasDe(el).length ? [...alertasDe(el)].sort((a, b) => b - a).map(rotuloDias).join(', ') : 'sem avisos'}
-                                  {el.alertas ? '' : ' (padrão)'}
+                                  {quando(d)}, {periodo(op.periodicidade)}
+                                  {op.referencia ? `, ${op.referencia}` : ''}
                                 </span>
                               </span>
                               <ChevronRight size={18} className="eq-chev" />
@@ -151,14 +151,73 @@ export default function Manutencoes() {
   )
 }
 
+/* ---------- Prazos legais agendados pelos atos em cadeia ---------- */
+
+function PrazosLegais({ onAbrir }) {
+  const toast = useToast()
+  const abertos = usePrazos()
+    .filter((p) => !p.feito)
+    .sort((a, b) => a.data.localeCompare(b.data))
+  if (!abertos.length) return null
+  return (
+    <section>
+      <h3 className="section-title">
+        Prazos legais <span className="seg-count">{abertos.length}</span>
+      </h3>
+      <ul className="eq-list eq-list-flat">
+        {abertos.map((p) => {
+          const d = diasAte(p.data)
+          const st = d < 0 ? 'vencido' : d <= 30 ? 'pendente' : 'ok'
+          return (
+            <li key={p.id} className={`eq-row manut-row manut-${st} prazo-row`}>
+              <span className="manut-date">
+                <strong>{formatarData(p.data).slice(0, 5)}</strong>
+                <span>{p.data.slice(0, 4)}</span>
+              </span>
+              <span className="eq-main">
+                <strong>
+                  <CalendarClock size={14} /> {p.titulo}
+                </strong>
+                <span>
+                  {quando(d)}. Agendado por{' '}
+                  <button type="button" className="link-btn prazo-origem" onClick={() => onAbrir(p.origem)}>
+                    {p.origem}
+                  </button>
+                </span>
+                <span className="eq-next">
+                  <Scale size={12} /> {p.base}
+                </span>
+              </span>
+              <button
+                type="button"
+                className="chip"
+                aria-label={`Marcar ${p.titulo} como cumprido`}
+                onClick={() => {
+                  concluirPrazo(p.id)
+                  toast(`${p.titulo}: cumprido.`)
+                }}
+              >
+                <Check size={14} /> Cumprido
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}
+
 /* ---------- Configuração padrão dos alertas ---------- */
 
 function ConfigAlertas({ config }) {
   const toast = useToast()
+  const { pode } = usePermissoes()
   const [permissao, setPermissao] = useState(typeof Notification === 'undefined' ? 'indisponivel' : Notification.permission)
 
   return (
     <div className="manut-config">
+      <SoConsulta acao="edificio" texto="Só o responsável e o delegado de segurança mudam os avisos padrão." />
+      <fieldset className="so-leitura" disabled={!pode('edificio')}>
       <section className="panel">
         <h3 className="section-title">Avisar antes do vencimento</h3>
         <p className="panel-muted">Vale para todos os itens que usam o padrão. Cada item pode ter os próprios avisos.</p>
@@ -205,6 +264,7 @@ function ConfigAlertas({ config }) {
         {permissao === 'granted' && <p className="panel-muted">Notificações do navegador ativadas.</p>}
         {permissao === 'denied' && <p className="panel-muted">As notificações estão bloqueadas nas configurações do navegador.</p>}
       </section>
+      </fieldset>
     </div>
   )
 }
@@ -227,7 +287,7 @@ function Enviados() {
             <span className="enviado-text">
               <strong>{textoAlerta(a)}</strong>
               <span>
-                {dataHoraBR(a.em)}, aviso de {a.limiar === 0 ? 'vencimento' : `${rotuloDias(a.limiar)} antes`}
+                {dataHoraBR(a.em)}, {a.limiar > 0 ? `aviso de ${rotuloDias(a.limiar)} antes` : a.dias < 0 ? 'aviso de atraso' : 'aviso de vencimento'}
                 {a.popup ? ', pop-up' : ''}
               </span>
               {a.emails.map((m) => (
@@ -258,8 +318,8 @@ function Enviados() {
 
 function FichaManutencao({ el, config, onFechar }) {
   const nav = useNav()
-  const toast = useToast()
-  const d = diasAte(el.proximaManutencao)
+  const { pode } = usePermissoes()
+  const st = statusDe(el)
 
   return (
     <div className="equip">
@@ -268,25 +328,27 @@ function FichaManutencao({ el, config, onFechar }) {
           <p className="equip-type">{el.tipo}</p>
           <h2 className="display equip-id">{el.id}</h2>
         </div>
-        <span className={`pill ${statusDe(el) === 'vencido' ? 'pill-red' : statusDe(el) === 'pendente' ? 'pill-warn' : 'pill-ok'}`}>{quando(d)}</span>
+        <span className={`pill ${st === 'vencido' ? 'pill-red' : st === 'pendente' ? 'pill-warn' : 'pill-ok'}`}>
+          {st === 'vencido' ? 'Em atraso' : st === 'pendente' ? 'Atenção' : 'Em dia'}
+        </span>
       </div>
       <p className="equip-detail">{ondeFica(el)}</p>
-      <dl className="equip-grid">
-        <div>
-          <dt>Última manutenção</dt>
-          <dd>{el.ultimaInspecao ? formatarData(el.ultimaInspecao) : 'Sem registro'}</dd>
-        </div>
-        <div>
-          <dt>Próxima</dt>
-          <dd>{formatarData(el.proximaManutencao)}</dd>
-        </div>
-        <div>
-          <dt>Periodicidade</dt>
-          <dd>{periodo(el.periodicidade)}</dd>
-        </div>
-      </dl>
+
+      <h3 className="section-title">Operações</h3>
+      <ListaOperacoes
+        operacoes={el.operacoes}
+        onRegistrar={
+          pode('registrar')
+            ? (op) => {
+                onFechar()
+                registrarOperacaoDe(nav, el, op)
+              }
+            : undefined
+        }
+      />
 
       <h3 className="section-title">Avisos deste item</h3>
+      <fieldset className="so-leitura" disabled={!pode('equipamentos')}>
       <label className="toggle">
         <input type="checkbox" checked={el.alertas === null} onChange={(e) => salvarElemento({ ...el, alertas: e.target.checked ? null : [...config.dias] })} />
         <span>
@@ -299,19 +361,8 @@ function FichaManutencao({ el, config, onFechar }) {
       <span className="field-label">Responsáveis</span>
       <PerfisChips selecionados={el.responsaveis} onChange={(responsaveis) => salvarElemento({ ...el, responsaveis })} />
       <span className="panel-muted">Recebem: {responsaveisDe(el).join(', ')}</span>
+      </fieldset>
 
-      <motion.button
-        type="button"
-        className="btn btn-yellow"
-        whileTap={{ scale: 0.97 }}
-        onClick={() => {
-          registrarManutencao(el.id, hoje())
-          toast(`Manutenção de ${el.id} registrada. Próxima agendada.`)
-          onFechar()
-        }}
-      >
-        <CalendarCheck size={18} /> Manutenção feita hoje
-      </motion.button>
       <button
         type="button"
         className="btn btn-ghost"
@@ -320,7 +371,7 @@ function FichaManutencao({ el, config, onFechar }) {
           nav.push('equipamentoForm', { id: el.id })
         }}
       >
-        <Pencil size={16} /> Editar cadastro
+        <Pencil size={16} /> {pode('equipamentos') ? 'Editar cadastro e operações' : 'Ver cadastro e operações'}
       </button>
     </div>
   )

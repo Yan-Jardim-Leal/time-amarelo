@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { ClipboardPen, FileUp, MapPin, Minus, Move, Pencil, Plus, Trash2, X } from 'lucide-react'
 import TopBar from '../components/TopBar'
 import FichaEquipamento from '../components/FichaEquipamento'
+import { registrarOperacaoDe } from '../components/Operacoes'
 import { corDoTipo } from '../lib/cores'
 import BottomSheet from '../components/BottomSheet'
 import { useToast } from '../components/Toast'
@@ -10,11 +11,13 @@ import { useNav } from '../lib/navigation'
 import { andaresDe, ondeFica, ordenarAndares, posicionar, statusDe, useElementos } from '../lib/elementos-store'
 import { usePlanta, usePlantasMeta } from '../lib/plantas'
 import { enviarPlantaEPosicionar } from '../lib/planta-envio'
+import { usePermissoes } from '../lib/cargos'
 
 const STATUS = { ok: ['Em dia', 'pill-ok'], pendente: ['Atenção', 'pill-warn'], vencido: ['Vencido', 'pill-red'] }
 const ZOOMS = [1, 1.5, 2, 3]
 
 export default function Planta({ andar: andarInicial, colocar, foco }) {
+  const { pode } = usePermissoes()
   const nav = useNav()
   const toast = useToast()
   const todos = useElementos()
@@ -176,6 +179,15 @@ export default function Planta({ andar: andarInicial, colocar, foco }) {
         {sel && (
           <FichaEquipamento
             el={sel}
+            onRegistrarOperacao={
+              pode('registrar')
+                ? (op) => {
+                    const el = sel
+                    setAberto(null)
+                    registrarOperacaoDe(nav, el, op)
+                  }
+                : undefined
+            }
             onAbrirRegistro={(codigo) => {
               setAberto(null)
               nav.push('registroDetalhe', { codigo })
@@ -190,8 +202,10 @@ export default function Planta({ andar: andarInicial, colocar, foco }) {
                   nav.push('equipamentoForm', { id: sel.id })
                 }}
               >
-                <Pencil size={15} /> Editar
+                <Pencil size={15} /> {pode('equipamentos') ? 'Editar' : 'Ver cadastro'}
               </button>
+              {pode('equipamentos') && (
+              <>
               <button
                 type="button"
                 className="chip"
@@ -213,7 +227,10 @@ export default function Planta({ andar: andarInicial, colocar, foco }) {
               >
                 <Trash2 size={15} /> Tirar da planta
               </button>
+              </>
+              )}
             </div>
+            {pode('registrar') && (
             <motion.button
               type="button"
               className="btn btn-primary"
@@ -225,6 +242,7 @@ export default function Planta({ andar: andarInicial, colocar, foco }) {
             >
               <ClipboardPen size={18} /> Fazer um registro
             </motion.button>
+            )}
           </FichaEquipamento>
         )}
       </BottomSheet>

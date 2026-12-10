@@ -1,9 +1,12 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Camera, Paperclip, X } from 'lucide-react'
+import { Camera, FileText, Paperclip, Plus, Trash2, X } from 'lucide-react'
 import SignaturePad from './SignaturePad'
 import { MOEDA, hoje } from '../data/registros'
 import { salvarFoto, useFoto } from '../lib/fotos'
+import { infoAnexo, salvarAnexo } from '../lib/anexos'
+import { acharItem, todosElementos } from '../lib/elementos-store'
+import { RESULTADOS, periodo } from '../data/operacoes'
 
 // Desenha um campo de formulário a partir da definição em src/data/registros.js
 export default function FormField({ campo, value, onChange, erro, idBase }) {
@@ -111,6 +114,18 @@ export default function FormField({ campo, value, onChange, erro, idBase }) {
         </div>
       </div>
     )
+  }
+
+  if (campo.tipo === 'operacao') {
+    return <OperacaoField id={id} campo={campo} rotulo={rotulo} erro={erro} value={value} onChange={onChange} />
+  }
+
+  if (campo.tipo === 'naoConformidades') {
+    return <NaoConformidadesField campo={campo} value={value || []} onChange={onChange} />
+  }
+
+  if (campo.tipo === 'resultados') {
+    return <ResultadosField campo={campo} rotulo={rotulo} value={value || {}} onChange={onChange} />
   }
 
   if (campo.tipo === 'files') {
@@ -287,49 +302,247 @@ function FotosField({ id, campo, rotulo, erro, value, onChange }) {
   )
 }
 
+// Miniatura de uma foto anexada (ou o ícone do documento)
+function AnexoIcone({ anexo }) {
+  const a = infoAnexo(anexo)
+  const url = useFoto(a.tipo === 'foto' ? a.id : null)
+  if (a.tipo === 'foto') return <span className="file-thumb">{url ? <img src={url} alt="" /> : <span className="spinner spinner-sm" />}</span>
+  return <span className="file-thumb file-thumb-doc">{a.tipo === 'arq' ? <FileText size={16} /> : <Paperclip size={16} />}</span>
+}
+
+// Os anexos guardam o arquivo de verdade: as fotos (ex.: do relatório da empresa) entram nos PDFs
+// exportados e os documentos originais seguem no ZIP.
 function FilesField({ id, campo, value, onChange }) {
   const input = useRef(null)
+  const [carregando, setCarregando] = useState(0)
+
+  async function escolher(e) {
+    const arquivos = [...e.target.files]
+    e.target.value = ''
+    setCarregando(arquivos.length)
+    const novos = []
+    for (const f of arquivos) {
+      try {
+        novos.push(await salvarAnexo(f))
+      } catch {
+        // sem espaço ou arquivo ilegível: segue com os outros
+      }
+    }
+    setCarregando(0)
+    if (novos.length) onChange([...value, ...novos])
+  }
+
   return (
     <div className="field">
       <span className="field-label">{campo.rotulo}</span>
       <AnimatePresence initial={false}>
-        {value.map((nome) => (
-          <motion.div
-            key={nome}
-            className="file-row"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-          >
-            <Paperclip size={16} />
-            <span className="file-name">{nome}</span>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label={`Remover ${nome}`}
-              onClick={() => onChange(value.filter((n) => n !== nome))}
-            >
-              <X size={18} />
-            </button>
-          </motion.div>
-        ))}
+        {value.map((anexo) => {
+          const nome = infoAnexo(anexo).nome
+          return (
+            <motion.div key={anexo} className="file-row" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
+              <AnexoIcone anexo={anexo} />
+              <span className="file-name">{nome}</span>
+              <button type="button" className="icon-btn" aria-label={`Remover ${nome}`} onClick={() => onChange(value.filter((n) => n !== anexo))}>
+                <X size={18} />
+              </button>
+            </motion.div>
+          )
+        })}
       </AnimatePresence>
-      <input
-        id={id}
-        ref={input}
-        type="file"
-        multiple
-        accept="image/*,application/pdf"
-        className="sr-only"
-        onChange={(e) => {
-          const novos = [...e.target.files].map((f) => f.name).filter((n) => !value.includes(n))
-          onChange([...value, ...novos])
-          e.target.value = ''
-        }}
-      />
+      {carregando > 0 && (
+        <div className="file-row">
+          <span className="file-thumb file-thumb-doc">
+            <span className="spinner spinner-sm" />
+          </span>
+          <span className="file-name">Guardando {carregando === 1 ? 'o arquivo' : `${carregando} arquivos`}</span>
+        </div>
+      )}
+      <input id={id} ref={input} type="file" multiple accept="image/*,application/pdf" className="sr-only" onChange={escolher} />
       <button type="button" className="photo-btn" onClick={() => input.current.click()}>
         <Paperclip size={20} /> Anexar documento ou foto
       </button>
     </div>
+  )
+}
+
+/* ---------- Operação feita (RS 4 e RS 5) ---------- */
+
+// As operações dos itens escolhidos viram opções; a que todos têm vem primeiro.
+// "Outra" cobre o que não é periódico (uma reparação, por exemplo) e não muda nenhuma data.
+function OperacaoField({ id, campo, rotulo, erro, value, onChange }) {
+  const itens = (campo.itens || []).map(acharItem).filter(Boolean)
+  const porNome = new Map()
+  for (const it of itens)
+    for (const o of it.operacoes || []) {
+      const atual = porNome.get(o.nome) || { nome: o.nome, n: 0, periodicidade: o.periodicidade }
+      porNome.set(o.nome, { ...atual, n: atual.n + 1 })
+    }
+  const opcoes = [...porNome.values()].sort((a, b) => b.n - a.n || a.periodicidade - b.periodicidade)
+  const [outra, setOutra] = useState(!!value && !porNome.has(value))
+  const escolhida = porNome.get(value)
+  const total = itens.length
+
+  let nota = ''
+  if (outra) nota = 'Fica no histórico dos itens sem mudar as datas das operações.'
+  else if (escolhida && escolhida.n < total)
+    nota = `Só ${escolhida.n} de ${total} itens têm esta operação. Nos outros, fica no histórico sem mudar datas.`
+  else if (escolhida) nota = `Ao registrar a intervenção, a próxima data passa a contar desse dia (${periodo(escolhida.periodicidade)}).`
+
+  return (
+    <fieldset className={erro ? 'field field-erro op-escolha' : 'field op-escolha'}>
+      <legend className="field-label">{rotulo}</legend>
+      <div className="chips">
+        {opcoes.map((o) => {
+          const on = !outra && value === o.nome
+          return (
+            <motion.button
+              key={o.nome}
+              type="button"
+              className={on ? 'chip chip-on' : 'chip'}
+              aria-pressed={on}
+              whileTap={{ scale: 0.94 }}
+              onClick={() => {
+                setOutra(false)
+                onChange(o.nome)
+              }}
+            >
+              {o.nome}
+              {total > 1 && o.n < total && <span className="chip-n">{o.n} de {total}</span>}
+            </motion.button>
+          )
+        })}
+        <motion.button
+          type="button"
+          className={outra ? 'chip chip-on' : 'chip'}
+          aria-pressed={outra}
+          whileTap={{ scale: 0.94 }}
+          onClick={() => {
+            setOutra(true)
+            if (porNome.has(value)) onChange('')
+          }}
+        >
+          Outra
+        </motion.button>
+      </div>
+      <AnimatePresence initial={false}>
+        {outra && (
+          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="collapse">
+            <input
+              id={id}
+              className="input"
+              aria-label="Qual operação"
+              placeholder="Ex.: Troca do manómetro"
+              value={value ?? ''}
+              onChange={(e) => onChange(e.target.value)}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <AnimatePresence initial={false} mode="wait">
+        {nota && (
+          <motion.p key={nota} className="field-note" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.22 }}>
+            {nota}
+          </motion.p>
+        )}
+      </AnimatePresence>
+    </fieldset>
+  )
+}
+
+/* ---------- Resultado de cada item (RS 4 e RS 5) ---------- */
+
+function ResultadosField({ campo, rotulo, value, onChange }) {
+  const ids = campo.itens || []
+  const todosConformes = ids.every((id) => value[id] === 'Conforme')
+  return (
+    <fieldset className="field">
+      <legend className="field-label">{rotulo}</legend>
+      <ul className="resultados">
+        {ids.map((id) => {
+          const it = acharItem(id)
+          return (
+            <li key={id} className="resultado">
+              <span className="resultado-item">
+                <strong>{id}</strong>
+                {it && <span>{it.tipo}</span>}
+              </span>
+              <div className="chips" role="group" aria-label={`Resultado de ${id}`}>
+                {RESULTADOS.map((r) => {
+                  const on = value[id] === r.valor
+                  return (
+                    <motion.button
+                      key={r.valor}
+                      type="button"
+                      className={on ? `chip chip-on res-${r.classe}` : 'chip'}
+                      aria-pressed={on}
+                      whileTap={{ scale: 0.94 }}
+                      onClick={() => onChange({ ...value, [id]: r.valor })}
+                    >
+                      {r.valor}
+                    </motion.button>
+                  )
+                })}
+              </div>
+              {value[id] === 'Não conforme' && (
+                <p className="resultado-nota">Registre também a anomalia ({it?.categoria === 'instalacao' ? 'RS 2' : 'RS 3'}) para acompanhar a correção.</p>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {ids.length > 2 && !todosConformes && (
+        <button type="button" className="link-btn link-left resultados-todos" onClick={() => onChange(Object.fromEntries(ids.map((id) => [id, 'Conforme'])))}>
+          Marcar todos como conforme
+        </button>
+      )}
+    </fieldset>
+  )
+}
+
+/* ---------- Não conformidades do relatório de inspeção (RS 1) ---------- */
+
+const IMPACTOS = ['Baixo', 'Médio', 'Alto']
+
+// Cada linha vira uma anomalia com o prazo do relatório quando a etapa é salva (DL 220/2008, art. 19.º, n.º 7)
+function NaoConformidadesField({ campo, value, onChange }) {
+  const codigos = todosElementos().map((e) => e.id)
+  const mudar = (i, k, v) => onChange(value.map((n, j) => (j === i ? { ...n, [k]: v } : n)))
+  return (
+    <fieldset className="field">
+      <legend className="field-label">{campo.rotulo}</legend>
+      <p className="field-note nc-nota">Cada uma vira uma anomalia com o prazo fixado no relatório.</p>
+      <datalist id="nc-codigos">
+        {codigos.map((c) => (
+          <option key={c} value={c} />
+        ))}
+      </datalist>
+      <AnimatePresence initial={false}>
+        {value.map((n, i) => (
+          <motion.div key={i} className="nc" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
+            <div className="nc-topo">
+              <strong>{i + 1}.ª não conformidade</strong>
+              <button type="button" className="icon-btn" aria-label={`Remover a ${i + 1}.ª não conformidade`} onClick={() => onChange(value.filter((_, j) => j !== i))}>
+                <Trash2 size={16} />
+              </button>
+            </div>
+            <textarea className="input" rows={2} aria-label="O que está em falta" placeholder="Ex.: porta corta-fogo da escada B não fecha sozinha" value={n.descricao || ''} onChange={(e) => mudar(i, 'descricao', e.target.value)} />
+            <div className="nc-linha">
+              <input className="input" list="nc-codigos" aria-label="Equipamento ou instalação (opcional)" placeholder="Código (opcional)" value={n.item || ''} onChange={(e) => mudar(i, 'item', e.target.value.toUpperCase())} />
+              <input className="input" type="date" aria-label="Prazo para regularizar" min={hoje()} value={n.prazo || ''} onChange={(e) => mudar(i, 'prazo', e.target.value)} />
+            </div>
+            <div className="chips" role="group" aria-label="Impacto">
+              {IMPACTOS.map((x) => (
+                <button key={x} type="button" className={(n.impacto || 'Médio') === x ? 'chip chip-on' : 'chip'} aria-pressed={(n.impacto || 'Médio') === x} onClick={() => mudar(i, 'impacto', x)}>
+                  {x}
+                </button>
+              ))}
+            </div>
+          </motion.div>
+        ))}
+      </AnimatePresence>
+      <button type="button" className="photo-btn" onClick={() => onChange([...value, { descricao: '', item: '', prazo: somarDias(30), impacto: 'Médio' }])}>
+        <Plus size={20} /> {value.length ? 'Outra não conformidade' : 'Adicionar não conformidade'}
+      </button>
+    </fieldset>
   )
 }

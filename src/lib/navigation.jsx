@@ -31,10 +31,12 @@ export function useLayer() {
   return useContext(LayerContext)
 }
 
-export function Navigator({ screens, initial, children }) {
+// `abrir`: uma tela já empilhada sobre a inicial (ex.: Equipamentos, depois de criar o edifício à mão)
+export function Navigator({ screens, initial, abrir, children }) {
   const uid = useRef(0)
-  const [stack, setStack] = useState([
+  const [stack, setStack] = useState(() => [
     { key: 'root', name: initial, params: {}, presentation: 'root' },
+    ...(abrir && screens[abrir] ? [{ key: `${abrir}-inicial`, name: abrir, params: {}, presentation: 'push' }] : []),
   ])
 
   const push = useCallback((name, params = {}, presentation = 'push') => {

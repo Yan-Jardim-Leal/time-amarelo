@@ -52,10 +52,43 @@ use **Empresa > Ver o tutorial de novo**.
 - `src/lib/quantitativo.js` e `src/screens/ImportarQuantitativo.jsx`: leitura do quantitativo de equipamentos em PDF; `src/lib/planta-envio.js` posiciona os equipamentos pelos códigos escritos na prancha
 - `src/screens/Exportar.jsx`, `src/lib/exportar.js` e `exportar-colunas.js`: exportação dos registros por período: relatório formal em PDF (identificação, título oficial de cada grupo do Art. 201.º, rubricas em miniatura e validação), planilha XLSX ou ZIP com o documento completo de cada registro, com compartilhamento
 - `src/lib/qr.js`: leitura de QR pela câmera (leitor nativo do navegador ou jsQR) e por foto, e etiquetas de QR para imprimir; `src/components/FichaEquipamento.jsx` mostra o histórico do equipamento lido
-- `src/screens/ConfigurarEdificio.jsx` e `src/data/apresentacao.js`: apresentação do primeiro acesso. A pessoa envia o projeto de SCI em PDF e o app encena a análise, carregando as plantas e os equipamentos extraídos do projeto P1045-SCI por `scripts/extrair-apresentacao.py` (imagens em `public/apresentacao`)
+- `src/screens/ConfigurarEdificio.jsx` e `src/data/apresentacao.js`: primeiro acesso, com três caminhos: dados à mão, MAP em PDF ou pranchas (PDF). Nas pranchas, a pessoa envia o projeto de SCI e o app encena a análise, carregando as plantas e os equipamentos extraídos do projeto P1045-SCI por `scripts/extrair-apresentacao.py` (imagens em `public/apresentacao`)
+- `src/lib/map-equipamentos.js`: sistemas e equipamentos do MAP ou do plano de emergência. Lê as tabelas "Equipamento técnico | Localização" de cada edifício pela posição das colunas (quadros elétricos, gás, água, bocas-de-incêndio, extintores com a quantidade por local) e os sistemas citados no texto (iluminação de emergência, sinalização, carretéis, sinal de alarme, SADI). Testado com o Plano de Prevenção, Emergência e Evacuação do CEF (Anexo III do regulamento interno)
+- `src/lib/anexos.js`: anexos dos registros guardados no IndexedDB (fotos reduzidas e arquivos originais). As fotos entram no PDF de cada registro e no anexo fotográfico do relatório formal; os originais seguem no ZIP
+- `src/components/SairDaConta.jsx`: sair da conta com confirmação (no Perfil e em Empresa)
 - `src/lib/map.js` e `src/components/ImportarMAP.jsx`: importação do MAP (Medidas de Autoproteção) em PDF. O texto é lido com o pdf.js e os dados (enquadramento, UT, categoria de risco, efetivo, RS, DS, equipa, contactos, medidas e simulacros) vão para revisão antes de salvar; aparecem em Empresa e no relatório formal
-- `src/lib/alertas.js`, `src/screens/Manutencoes.jsx` e `src/components/AlertasPopup.jsx`: manutenções periódicas e avisos (pop-up no app; os e-mails ficam registrados até existir um servidor de envio)
+- `src/data/operacoes.js` e `src/components/Operacoes.jsx`: operações de manutenção de cada equipamento ou instalação (nome, periodicidade, referência técnica, última e próxima data), com catálogo por tipo. Um RS 4 ou RS 5 registra a operação feita, o resultado de cada item e um só relatório para todos, e recalcula as datas
+- `src/lib/alertas.js`, `src/screens/Manutencoes.jsx` e `src/components/AlertasPopup.jsx`: manutenções periódicas e avisos por operação, antes do vencimento e semanais em atraso (pop-up no app; os e-mails ficam registrados até existir um servidor de envio)
 - `src/components/`: marca, barra superior, folha inferior e toast
+
+## Cargos, lixeira e backup
+
+- **Cargos** (`src/lib/cargos.js`): cada pessoa tem um cargo que define o que pode fazer. Responsável de segurança (DL 220/2008, art. 6.º) pode tudo e muda os cargos em Empresa; delegado de segurança (art. 20.º) registra, rubrica, edita o cadastro, importa o MAP e exclui; técnico registra, rubrica e edita o cadastro; equipa de segurança registra e rubrica; consultor só consulta e exporta (as telas ficam em modo leitura). Para testar, troque de perfil em Perfil > Entrar como outra pessoa (Sofia Lemos é a consultora).
+- **Excluir registros**: no fim do detalhe do registro, com motivo obrigatório. O registro vai para a Lixeira (`src/screens/Lixeira.jsx`), sai das listas, das exportações e dos avisos e pode ser restaurado; apagar de vez também remove as fotos e os anexos. Registros finalizados avisam que fazem parte do registo de segurança (art. 25.º, n.º 1, al. bb).
+- **Vários edifícios** (`src/lib/edificios.js` e `src/components/TrocarEdificio.jsx`): toque no nome do edifício na Home (ou Empresa > Trocar de edifício). Cada edifício tem os próprios registros, equipamentos, plantas, MAP, prazos e lixeira; o aberto usa as chaves de sempre e os outros ficam como uma cópia no IndexedDB (`edificio:<id>`, no formato do backup). Trocar guarda o aberto, carrega o escolhido e recarrega o app. Um edifício novo abre vazio no primeiro acesso (manual, MAP ou pranchas). Cargos, tutorial e sessão valem para todos. Adicionar e remover: responsável e delegado.
+- **Backup** (`src/lib/backup.js`, tela Backup na Home): um arquivo JSON com tudo o que o app guarda no aparelho (registros, lixeira, cadastro, operações, prazos, MAP, cargos e os arquivos do IndexedDB em base64). Baixar: quem pode exportar. Restaurar: só o responsável de segurança; substitui os dados e mantém a sessão.
+
+## Atos em cadeia
+
+Um registro pode obrigar a outro ato. Quando isso acontece, o app abre a folha "Próximos atos" com o
+registro seguinte já preenchido (ou o prazo legal), a base no DL 220/2008 e a opção de dispensar, que
+fica anotada. Os registros gerados têm as próprias regras, então a cadeia continua.
+As regras ficam em `src/lib/atos.js`, a folha em `src/components/AtosEmCadeia.jsx` e os prazos em `src/lib/prazos.js`.
+
+| Origem | Quando | Gera | Base |
+| --- | --- | --- | --- |
+| RS 7 ocorrência | no registro (quiz) | RS 5 dos equipamentos usados | art. 21.º, n.º 1, al. c) |
+| RS 7 ocorrência | medidas salvas, cita bombeiros ou 112 | RS 8 com a cópia do relatório de intervenção | art. 21.º, n.º 1, al. c) |
+| RS 8 emergência | ao registrar | RS 7 ocorrência | art. 21.º, n.º 1, al. c) |
+| RS 8 | conclusão | RS 5 dos equipamentos usados (a pessoa escolhe quais) | art. 21.º, n.º 1, al. c) |
+| RS 1 vistoria, inspeção ou fiscalização | entidade e relatório salvos | um RS 2 ou RS 3 por não conformidade, com o prazo do relatório | art. 19.º, n.º 7 |
+| RS 1 inspeção | entidade e relatório salvos | prazo da próxima inspeção regular (6, 5, 4 ou 3 anos pela categoria de risco do MAP) | art. 19.º, n.os 4 e 5 |
+| RS 4 ou RS 5 | intervenção com item não conforme ou com reservas | RS 2 ou RS 3 do item | art. 25.º, n.º 1 (alínea pelo tipo: q extintores, o deteção e alarme, r RIA...) |
+| RS 2 ou RS 3 | intervenção (correção) feita | RS 4 ou RS 5 corretivo, com a intervenção copiada | art. 21.º, n.º 1, al. c) |
+| RS 10 simulacro | avaliação com alarme ou extintores que falharam | RS 2 ou RS 3 | art. 25.º, n.º 1, als. o) e q) |
+| RS 10 simulacro | avaliação com falhas de comportamento | RS 9 ação de formação | art. 21.º, n.º 1, al. d) e art. 25.º, n.º 1, al. ee) |
+| RS 10 simulacro | medidas salvas | prazo do próximo simulacro (periodicidade do MAP) | art. 22.º, n.º 5 e art. 25.º, n.º 1, al. ff) |
+| RS 6 modificação ou alteração | conclusão | prazo para rever as medidas de autoproteção | art. 22.º, n.os 2 e 3 |
 
 ## Arquitetura
 

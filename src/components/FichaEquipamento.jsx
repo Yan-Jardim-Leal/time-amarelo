@@ -1,31 +1,26 @@
 import { motion } from 'motion/react'
-import { CalendarCheck, ClipboardCheck, FilePlus2, Pencil, PlusCircle } from 'lucide-react'
-import { diasAte, ondeFica, statusDe } from '../lib/elementos-store'
+import { CalendarCheck, ClipboardCheck, FilePlus2, FileText, Pencil, PlusCircle } from 'lucide-react'
+import { ondeFica, statusDe } from '../lib/elementos-store'
+import ListaOperacoes from './Operacoes'
 import { etapaAtual, finalizado, useRegistros } from '../lib/registros-store'
 import { corDoTipo } from '../lib/cores'
 import { dataHoraBR } from '../lib/formatar'
-import { formatarData } from '../data/mock'
 import { RS, rotuloRS } from '../data/registros'
 
 const STATUS = { ok: ['Em dia', 'pill-ok'], pendente: ['Atenção', 'pill-warn'], vencido: ['Vencido', 'pill-red'] }
 
 const ICONES = { cadastro: PlusCircle, edicao: Pencil, inspecao: ClipboardCheck, manutencao: CalendarCheck, registro: FilePlus2 }
 
-function periodo(m) {
-  if (m === 1) return 'todo mês'
-  if (m % 12 === 0) return m === 12 ? 'todo ano' : `a cada ${m / 12} anos`
-  return `a cada ${m} meses`
-}
-
 /**
  * Ficha de um equipamento ou instalação: dados, prazos e o histórico completo
  * (cadastro, inspeções e manutenções do próprio item, mais os registros RS que o citam).
  * As ações ficam a cargo de quem usa (children).
  */
-export default function FichaEquipamento({ el, onAbrirRegistro, children }) {
+export default function FichaEquipamento({ el, onAbrirRegistro, onRegistrarOperacao, children }) {
   const st = statusDe(el)
-  const d = diasAte(el.proximaManutencao)
-  const registros = useRegistros().filter((r) => r.itens.includes(el.id))
+  // Registros que já geraram um evento de operação aparecem só pelo evento (que diz mais)
+  const comEvento = new Set((el.historico || []).map((h) => h.registro).filter(Boolean))
+  const registros = useRegistros().filter((r) => r.itens.includes(el.id) && !comEvento.has(r.codigo))
 
   const linha = [
     ...(el.historico || []).map((h, i) => ({ ...h, chave: `h${i}` })),
@@ -56,26 +51,13 @@ export default function FichaEquipamento({ el, onAbrirRegistro, children }) {
           <dt>Local</dt>
           <dd>{ondeFica(el)}</dd>
         </div>
-        <div>
-          <dt>Última manutenção</dt>
-          <dd>{el.ultimaInspecao ? formatarData(el.ultimaInspecao) : 'Sem registro'}</dd>
-        </div>
-        <div>
-          <dt>Próxima manutenção</dt>
-          <dd>
-            {el.proximaManutencao ? formatarData(el.proximaManutencao) : 'Sem data'}
-            {Number.isFinite(d) && ` (${d < 0 ? `venceu há ${-d} dias` : d === 0 ? 'hoje' : `em ${d} dias`})`}
-          </dd>
-        </div>
-        {el.periodicidade && (
-          <div>
-            <dt>Periodicidade</dt>
-            <dd>{periodo(el.periodicidade)}</dd>
-          </div>
-        )}
       </dl>
 
       {children && <div className="ficha-acoes-top">{children}</div>}
+
+      <h3 className="section-title">Operações de manutenção</h3>
+      <ListaOperacoes operacoes={el.operacoes} onRegistrar={onRegistrarOperacao} />
+
 
       <h3 className="section-title">Histórico do equipamento</h3>
       {linha.length === 0 ? (
@@ -108,6 +90,7 @@ export default function FichaEquipamento({ el, onAbrirRegistro, children }) {
                 ) : (
                   <span className="mov-text">
                     <span>{h.texto}</span>
+                    {h.registro && <RelatorioCompartilhado h={h} onAbrir={onAbrirRegistro} />}
                     <span className="mov-meta">
                       {dataHoraBR(h.em)}, {h.por}
                     </span>
@@ -119,5 +102,17 @@ export default function FichaEquipamento({ el, onAbrirRegistro, children }) {
         </ol>
       )}
     </div>
+  )
+}
+
+/* Uma operação feita aponta para o registro que guarda o relatório; os outros itens do mesmo relatório aparecem juntos */
+function RelatorioCompartilhado({ h, onAbrir }) {
+  const outros = h.junto?.length || 0
+  return (
+    <button type="button" className="mov-relatorio link-btn link-left" onClick={() => onAbrir?.(h.registro)}>
+      <FileText size={13} />
+      {h.relatorio ? `Relatório ${h.relatorio} no ${h.registro}` : `Registro ${h.registro}`}
+      {outros > 0 && `, junto com ${outros === 1 ? h.junto[0] : `mais ${outros} itens`}`}
+    </button>
   )
 }

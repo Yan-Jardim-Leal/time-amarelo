@@ -10,10 +10,10 @@ export default function ImportarMAPTela() {
     <div className="screen">
       <TopBar title="Importar MAP" />
       <div className="importar-inner">
-        <p className="panel-muted">Envie o PDF das Medidas de Autoproteção. O app lê o texto e preenche os dados do edifício, a equipa de segurança e os contactos.</p>
+        <p className="panel-muted">Envie o PDF das Medidas de Autoproteção. O app lê o texto e preenche os dados do edifício, os sistemas e equipamentos, a equipa de segurança e os contactos.</p>
         <ImportarMAP
-          onConcluido={() => {
-            toast('Dados do MAP salvos.')
+          onConcluido={(v, { criados }) => {
+            toast(criados ? `MAP salvo. ${criados} itens no cadastro.` : 'Dados do MAP salvos.')
             nav.pop()
           }}
         />

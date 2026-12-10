@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { AnimatePresence, LayoutGroup, motion, useAnimate } from 'motion/react'
-import { Check, FileDown, Paperclip, PenLine, Printer, Send, UserRound } from 'lucide-react'
+import { CalendarClock, Check, ChevronRight, FileDown, GitBranch, Paperclip, PenLine, Printer, Scale, Send, Trash2, UserRound } from 'lucide-react'
 import TopBar from '../components/TopBar'
 import Fluxo from '../components/Fluxo'
 import Movimentacoes from '../components/Movimentacoes'
 import Prazo from '../components/Prazo'
 import FormField, { FotoThumb } from '../components/FormField'
+import { fotosDosAnexos, nomeAnexo } from '../lib/anexos'
 import SignaturePad from '../components/SignaturePad'
 import { useToast } from '../components/Toast'
 import {
@@ -16,9 +17,18 @@ import {
   etapaAtual,
   etapasDe,
   finalizado,
+  excluirRegistro,
   finalizarComPapel,
+  registroPorCodigo,
   useRegistro,
+  useRegistros,
 } from '../lib/registros-store'
+import { atosPorDecidir, proporAtos, reabrirAtos } from '../lib/atos'
+import { usePrazos } from '../lib/prazos'
+import { useNav } from '../lib/navigation'
+import { pode as podeCargo, usePermissoes } from '../lib/cargos'
+import SoConsulta from '../components/SoConsulta'
+import BottomSheet from '../components/BottomSheet'
 import { usePerfil } from '../lib/perfil'
 import { exportarPDF, imprimir } from '../lib/pdf'
 import { dataBR, dataHoraBR, linhasCampo } from '../lib/formatar'
@@ -122,6 +132,8 @@ export default function RegistroDetalhe({ codigo }) {
             </motion.section>
           )}
 
+          <Cadeia reg={reg} />
+
           <h3 className="section-title historico-title">Histórico</h3>
           <ol className="historico">
             <AnimatePresence initial={false}>
@@ -144,8 +156,199 @@ export default function RegistroDetalhe({ codigo }) {
           <summary className="section-title">Movimentações do documento ({(reg.eventos || []).length})</summary>
           <Movimentacoes codigo={reg.codigo} />
         </details>
+
+        <ExcluirRegistro reg={reg} />
       </div>
     </div>
+  )
+}
+
+/* ---------- Quem não pode concluir a etapa vê o que falta ---------- */
+
+function EtapaAguardando({ etapa }) {
+  return (
+    <div className="etapa">
+      <p className="etapa-label">Agora: {etapa.nome.toLowerCase()}</p>
+      <h3 className="display etapa-title">{etapa.pergunta}</h3>
+      <SoConsulta texto="Esta etapa é concluída por quem registra. Você acompanha o andamento por aqui." />
+    </div>
+  )
+}
+
+/* ---------- Excluir: vai para a lixeira, com motivo ---------- */
+
+function ExcluirRegistro({ reg }) {
+  const nav = useNav()
+  const toast = useToast()
+  const { pode } = usePermissoes()
+  const [aberto, setAberto] = useState(false)
+  const [motivo, setMotivo] = useState('')
+  const [erro, setErro] = useState(false)
+  if (!pode('excluir')) return null
+  const fim = finalizado(reg)
+  const derivados = reg.derivados?.length || 0
+
+  function confirmar() {
+    if (motivo.trim().length < 5) return setErro(true)
+    excluirRegistro(reg.codigo, motivo)
+    toast(`${reg.codigo} foi para a lixeira.`)
+    setAberto(false)
+    nav.pop()
+  }
+
+  return (
+    <>
+      <button type="button" className="btn btn-ghost btn-danger-text" onClick={() => setAberto(true)}>
+        <Trash2 size={18} /> Excluir registro
+      </button>
+      <BottomSheet open={aberto} onClose={() => setAberto(false)} label="Excluir registro">
+        <div className="sair">
+          <span className="sair-ico" aria-hidden>
+            <Trash2 size={24} />
+          </span>
+          <h2 className="display sheet-title">Excluir {reg.codigo}?</h2>
+          <p className="panel-muted">
+            O registro sai das listas, das exportações e dos avisos e vai para a lixeira, onde pode ser restaurado. Fica anotado quem excluiu, quando e por quê.
+          </p>
+          {fim && (
+            <p className="excluir-aviso">
+              Este registro está finalizado e faz parte do registo de segurança (DL 220/2008, art. 21.º, n.º 1, al. c). Registos em falta ou desatualizados são
+              contraordenação grave (art. 25.º, n.º 1, al. bb). Exclua só se foi lançado por engano.
+            </p>
+          )}
+          {derivados > 0 && (
+            <p className="panel-muted">
+              {derivados === 1 ? 'O registro gerado a partir dele continua' : `Os ${derivados} registros gerados a partir dele continuam`}; a ligação fica anotada.
+            </p>
+          )}
+          <div className={erro ? 'field field-erro' : 'field'}>
+            <label htmlFor="excluir-motivo">
+              Motivo<span className="req"> (obrigatório)</span>
+            </label>
+            <textarea
+              id="excluir-motivo"
+              className="input"
+              rows={2}
+              placeholder="Ex.: lançado em duplicado, o certo é o RS5-0377"
+              value={motivo}
+              onChange={(e) => {
+                setMotivo(e.target.value)
+                setErro(false)
+              }}
+            />
+          </div>
+          <motion.button type="button" className="btn btn-red" whileTap={{ scale: 0.97 }} onClick={confirmar}>
+            <Trash2 size={18} /> Mover para a lixeira
+          </motion.button>
+          <button type="button" className="btn btn-ghost" onClick={() => setAberto(false)}>
+            Manter o registro
+          </button>
+        </div>
+      </BottomSheet>
+    </>
+  )
+}
+
+/* ---------- Atos em cadeia: de onde veio, o que gerou e o que falta decidir ---------- */
+
+function Cadeia({ reg }) {
+  const nav = useNav()
+  const todos = useRegistros()
+  const prazos = usePrazos().filter((p) => p.origem === reg.codigo)
+  const porDecidir = atosPorDecidir(reg)
+
+  // Trilha até a origem (RS 1 → RS 3 → este), no máximo 8 passos
+  const trilha = []
+  for (let r = reg, n = 0; r?.origem && n < 8; n++) {
+    const pai = registroPorCodigo(r.origem.codigo)
+    if (!pai) break
+    trilha.unshift(pai)
+    r = pai
+  }
+  const derivados = (reg.derivados || []).map((d) => ({ ...d, r: todos.find((x) => x.codigo === d.codigo) })).filter((d) => d.r)
+
+  if (!trilha.length && !derivados.length && !prazos.length && !porDecidir.length) return null
+
+  const abrir = (codigo) => nav.push('registroDetalhe', { codigo })
+
+  return (
+    <motion.section layout className="panel cadeia">
+      <h3 className="section-title">
+        <GitBranch size={14} /> Atos em cadeia
+      </h3>
+
+      {trilha.length > 0 && (
+        <>
+          <div className="cadeia-trilha" aria-label="Origem deste registro">
+            {trilha.map((r) => (
+              <span key={r.codigo} className="cadeia-trilha">
+                <button type="button" onClick={() => abrir(r.codigo)}>
+                  {r.codigo}
+                </button>
+                <ChevronRight size={14} />
+              </span>
+            ))}
+            <strong>{reg.codigo}</strong>
+          </div>
+          <p className="ato-base">
+            <Scale size={12} /> {reg.origem.motivo}. {reg.origem.base}.
+          </p>
+        </>
+      )}
+
+      {derivados.length > 0 && (
+        <>
+          <span className="field-label">Gerou</span>
+          <ul className="cadeia-lista">
+            {derivados.map((d) => (
+              <li key={d.codigo}>
+                <button type="button" className="cadeia-item" onClick={() => abrir(d.codigo)}>
+                  <span className="rs-badge rs-badge-mini">{rotuloRS(d.r.rs)}</span>
+                  <span>
+                    <strong>
+                      {d.codigo}, {finalizado(d.r) ? 'finalizado' : `pendente: ${etapaAtual(d.r).nome.toLowerCase()}`}
+                    </strong>
+                    <span>{d.motivo}</span>
+                    <small>{d.base}</small>
+                  </span>
+                  <ChevronRight size={16} className="eq-chev" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {prazos.length > 0 && (
+        <>
+          <span className="field-label">Prazos agendados</span>
+          <ul className="cadeia-lista">
+            {prazos.map((p) => (
+              <li key={p.id} className="cadeia-item">
+                <CalendarClock size={18} />
+                <span>
+                  <strong>
+                    {p.titulo} até {dataBR(p.data)}
+                  </strong>
+                  <small>{p.feito ? 'Cumprido' : p.base}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      {porDecidir.length > 0 && (
+        <div className="cadeia-pendente">
+          <span>
+            {porDecidir.length} {porDecidir.length === 1 ? 'ato por decidir' : 'atos por decidir'}
+          </span>
+          <button type="button" className="chip" onClick={() => reabrirAtos(reg.codigo)}>
+            Decidir agora
+          </button>
+        </div>
+      )}
+    </motion.section>
   )
 }
 
@@ -190,10 +393,19 @@ function DocumentoBotoes({ reg, compacto = false }) {
 
 function EtapaForm({ reg, etapa }) {
   const toast = useToast()
-  const campos = [...etapa.campos, OBS, { ...ANEXOS, rotulo: etapa.dicaAnexos ? 'Anexos (cópia do relatório)' : 'Anexos' }]
-  const [valores, setValores] = useState(() => valoresIniciais(etapa.campos, reg.relato.valores))
+  const campos = [
+    ...etapa.campos.map((c) => (c.tipo === 'resultados' ? { ...c, itens: reg.itens } : c)),
+    OBS,
+    { ...ANEXOS, rotulo: etapa.dicaAnexos ? 'Anexos (cópia do relatório)' : 'Anexos' },
+  ]
+  // O resultado começa "Conforme" em todos os itens: só se toca no que tiver problema
+  const [valores, setValores] = useState(() => ({
+    ...valoresIniciais(etapa.campos, reg.relato.valores),
+    ...(etapa.campos.some((c) => c.tipo === 'resultados') ? { resultados: Object.fromEntries(reg.itens.map((id) => [id, 'Conforme'])) } : {}),
+  }))
   const [erros, setErros] = useState([])
   const [scope, animate] = useAnimate()
+  const { pode } = usePermissoes()
 
   function concluir() {
     const faltando = camposFaltando(campos, valores).map((c) => c.k)
@@ -206,7 +418,11 @@ function EtapaForm({ reg, etapa }) {
     concluirEtapa(reg.codigo, { valores: resto, obs, anexos })
     navigator.vibrate?.(30)
     toast(`${etapa.nome} concluída.`)
+    // O que esta etapa obriga a fazer a seguir (DL 220/2008): abre a folha "Próximos atos"
+    proporAtos(reg.codigo, `etapa:${etapa.id}`, { valores: resto, obs, anexos })
   }
+
+  if (!pode('registrar')) return <EtapaAguardando etapa={etapa} />
 
   return (
     <div className="etapa" ref={scope}>
@@ -257,6 +473,7 @@ function EtapaAssinatura({ reg, etapa }) {
   const [papel, setPapel] = useState(soPapel)
   const [docs, setDocs] = useState([])
   const [scope, animate] = useAnimate()
+  const { pode } = usePermissoes()
 
   const escolhidos = reg.assinantes
   const assinaram = escolhidos.filter((a) => a.assinado).length
@@ -297,6 +514,8 @@ function EtapaAssinatura({ reg, etapa }) {
     toast(`Registro finalizado com o documento ${T.feito}.`)
   }
 
+  if (!pode('registrar') && !pode('rubricar')) return <EtapaAguardando etapa={{ ...etapa, nome: T.nome, pergunta: etapa.pergunta }} />
+
   return (
     <div className="etapa" ref={scope}>
       <p className="etapa-label">Agora: {T.nome.toLowerCase()}</p>
@@ -319,7 +538,7 @@ function EtapaAssinatura({ reg, etapa }) {
       )}
 
       <ul className="signers">
-        {perfis.map((p) => {
+        {perfis.filter((p) => podeCargo('rubricar', p.nome)).map((p) => {
           const a = escolhidos.find((x) => x.nome === p.nome)
           const st = a && (soPapel ? { texto: 'Assina no documento impresso', classe: 'sig-none' } : statusAssinante(a, T))
           const aberto = assinando === p.nome
@@ -482,11 +701,18 @@ function Historico({ nome, campos = [], dados, extra, assinantes, termo }) {
         </ul>
       )}
       {dados.obs && <p className="hist-obs">{dados.obs}</p>}
+      {fotosDosAnexos(dados.anexos).length > 0 && (
+        <div className="fotos hist-fotos">
+          {fotosDosAnexos(dados.anexos).map((f) => (
+            <FotoThumb key={f} id={f} />
+          ))}
+        </div>
+      )}
       {dados.anexos?.length > 0 && (
         <ul className="hist-anexos">
           {dados.anexos.map((a) => (
             <li key={a}>
-              <Paperclip size={14} /> {a}
+              <Paperclip size={14} /> {nomeAnexo(a)}
             </li>
           ))}
         </ul>

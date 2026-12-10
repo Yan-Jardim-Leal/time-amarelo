@@ -4,12 +4,16 @@ import { AlertTriangle, Camera, CameraOff, ClipboardCheck, Image as ImageIcon, M
 import TopBar from '../components/TopBar'
 import BottomSheet from '../components/BottomSheet'
 import FichaEquipamento from '../components/FichaEquipamento'
+import { registrarOperacaoDe } from '../components/Operacoes'
 import { useToast } from '../components/Toast'
 import { useNav } from '../lib/navigation'
 import { acharItem, registrarInspecao, todosElementos, useElementos } from '../lib/elementos-store'
 import { codigoDoQR, imprimirEtiquetas, lerDaFoto, lerDoVideo } from '../lib/qr'
+import { usePermissoes } from '../lib/cargos'
+import SoConsulta from '../components/SoConsulta'
 
 export default function Scanner() {
+  const { pode } = usePermissoes()
   const nav = useNav()
   const toast = useToast()
   const elementos = useElementos()
@@ -180,12 +184,24 @@ export default function Scanner() {
         {equip && (
           <FichaEquipamento
             el={equip}
+            onRegistrarOperacao={
+              pode('registrar')
+                ? (op) => {
+                    const el = equip
+                    setAberto(null)
+                    registrarOperacaoDe(nav, el, op)
+                  }
+                : undefined
+            }
             onAbrirRegistro={(codigo) => {
               setAberto(null)
               nav.push('registroDetalhe', { codigo })
             }}
           >
             <div className="equip-actions">
+              <SoConsulta />
+              {pode('registrar') && (
+              <>
               <motion.button
                 type="button"
                 className="btn btn-yellow"
@@ -210,6 +226,8 @@ export default function Scanner() {
               >
                 <AlertTriangle size={20} /> Encontrei um problema
               </motion.button>
+              </>
+              )}
               <div className="ficha-actions">
                 <button
                   type="button"

@@ -4,8 +4,10 @@ import { finalizado } from './registros-store'
 import { perfilAtivo } from './perfil'
 import { dataBR, dataHoraBR } from './formatar'
 import { colunasDe, dataDoRegistro, textoCelula } from './exportar-colunas'
-import { mapAtual } from './map-store'
+import { identificacao, linhaIdentificacao, mapAtual } from './map-store'
 import { UTILIZACOES } from './map'
+import { fotoDataURL } from './fotos'
+import { arquivoDoAnexo, arquivosDoRegistro, fotosDoRegistro } from './anexos'
 
 /*
  * Exportação dos registros em XLSX ou PDF. Cada RS vira uma tabela: as colunas são os
@@ -124,7 +126,7 @@ function folhaRS(grupo, filtros) {
   const topo = [
     [{ v: `${rotuloRS(grupo.rs)}. ${RS[grupo.rs].oficial}`, s: 5 }],
     [{ v: `Informação a registrar: ${RS[grupo.rs].resumo}`, s: 6 }],
-    [{ v: `${empresa.razao}, CNPJ ${empresa.cnpj}. ${empresa.endereco}`, s: 6 }],
+    [{ v: linhaIdentificacao(), s: 6 }],
     [{ v: `Período: ${f.periodo}. ${registros.length} registros (${registros.length - pend} finalizados, ${pend} pendentes). Emitido em ${dataHoraBR(new Date().toISOString())} por ${perfilAtivo().nome}.`, s: 6 }],
     [],
   ]
@@ -155,7 +157,7 @@ function folhaResumo(grupos, filtros, total) {
   const f = descreverFiltros(filtros)
   const linhas = [
     [{ v: 'Registros de segurança contra incêndio', s: 5 }],
-    [{ v: 'Edifício' }, { v: empresa.nome }],
+    [{ v: 'Edifício' }, { v: identificacao().nome }],
     [{ v: 'Período' }, { v: f.periodo }],
     [{ v: 'Registros' }, { v: f.tipos }],
     [{ v: 'Situação' }, { v: f.situacao }],
@@ -264,6 +266,7 @@ export async function gerarPDF(registros, filtros, { movimentacoes = false } = {
   const autor = perfilAtivo()
   // Dados do MAP importado, quando houver, completam a identificação
   const map = mapAtual()
+  const ident = identificacao()
 
   const tabela = (opcoes) =>
     autoTable(doc, {
@@ -296,16 +299,17 @@ export async function gerarPDF(registros, filtros, { movimentacoes = false } = {
     startY: TOPO + 15,
     tableWidth: 150,
     body: [
-      ['Estabelecimento', empresa.nome],
-      ['Razão social', empresa.razao],
-      ['CNPJ', empresa.cnpj],
-      ['Endereço', empresa.endereco],
-      ['Responsável de segurança', map?.responsavel || empresa.responsavel],
+      ['Estabelecimento', ident.nome],
+      ...(ident.razao !== ident.nome ? [['Razão social', ident.razao]] : []),
+      ...(ident.documento ? [[ident.documento.split(' ')[0], ident.documento.split(' ').slice(1).join(' ')]] : []),
+      ...(ident.endereco ? [['Endereço', ident.endereco]] : []),
+      // Com um edifício real (MAP), os dados de exemplo não entram
+      ['Responsável de segurança', map?.responsavel || (ident.exemplo ? empresa.responsavel : 'Não indicado no MAP')],
       ...(map?.delegado ? [['Delegado de segurança', map.delegado]] : []),
       ...(map?.utilizacoes?.length ? [['Utilização-tipo', map.utilizacoes.map((u) => `UT ${u} (${UTILIZACOES[u].toLowerCase()})`).join(', ')]] : []),
       ...(map?.categoria ? [['Categoria de risco', `${map.categoria} categoria`]] : []),
       ...(map?.efetivo ? [['Efetivo', `${map.efetivo} pessoas`]] : []),
-      ['Licença de utilização', `${empresa.avcb.numero}, válida até ${dataBR(empresa.avcb.validade)}`],
+      ...(ident.exemplo ? [['Licença de utilização', `${empresa.avcb.numero}, válida até ${dataBR(empresa.avcb.validade)}`]] : []),
       ['Período abrangido', f.periodo],
       ['Registros incluídos', `${f.tipos}. ${f.situacao}.`],
       ['Total de registros', String(registros.length)],
@@ -330,7 +334,7 @@ export async function gerarPDF(registros, filtros, { movimentacoes = false } = {
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(8)
   doc.line(vx + 4, vy + 28, vx + vw - 4, vy + 28)
-  doc.text(lat(`Responsável de segurança: ${map?.responsavel || empresa.responsavel}`), vx + 4, vy + 33)
+  doc.text(lat(`Responsável de segurança: ${map?.responsavel || (ident.exemplo ? empresa.responsavel : '')}`), vx + 4, vy + 33)
   doc.text('Assinatura', vx + 4, vy + 37)
   doc.text('Data: ____/____/________', vx + 4, vy + 46)
 
@@ -415,6 +419,65 @@ export async function gerarPDF(registros, filtros, { movimentacoes = false } = {
     })
   }
 
+  /* ---- Anexo fotográfico: todas as fotos de cada registro (relatórios, intervenções, documentos assinados) ---- */
+  const comFotos = grupos.flatMap((g) => g.registros).map((r) => ({ r, fotos: fotosDoRegistro(r) })).filter((x) => x.fotos.length)
+  if (comFotos.length) {
+    doc.addPage()
+    titulo('Anexo fotográfico', TOPO + 4)
+    nota(`Fotos de ${comFotos.length} ${comFotos.length === 1 ? 'registro' : 'registros'}, na ordem das tabelas.`, TOPO + 9)
+    const POR_LINHA = 6
+    const GAP = 3
+    const lado = (W - 2 * M - GAP * (POR_LINHA - 1)) / POR_LINHA
+    const LEGENDA = 7
+    const FIM = H - 16
+    let y = TOPO + 14
+    for (const { r, fotos } of comFotos) {
+      // Cabeçalho do registro junto com a primeira linha de fotos
+      if (y + 7 + lado + LEGENDA > FIM) {
+        doc.addPage()
+        y = TOPO + 4
+      }
+      doc.setFillColor(...AMARELO)
+      doc.rect(M, y, 2, 5, 'F')
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(9.5)
+      doc.setTextColor(...GRAFITE)
+      doc.text(lat(`${r.codigo}, ${RS[r.rs].titulo}`), M + 4, y + 3.8)
+      doc.setFont('helvetica', 'normal')
+      doc.setFontSize(8)
+      doc.setTextColor(...CINZA)
+      const itensTxt = r.itens.length ? `. ${r.itens.join(', ')}` : ''
+      doc.text(lat(`${dataBR(dataDoRegistro(r))}${itensTxt}`), W - M, y + 3.8, { align: 'right' })
+      y += 7
+      for (let i = 0; i < fotos.length; i++) {
+        const col = i % POR_LINHA
+        if (col === 0 && i > 0) y += lado + LEGENDA
+        if (col === 0 && y + lado + LEGENDA > FIM) {
+          doc.addPage()
+          y = TOPO + 4
+        }
+        const x = M + col * (lado + GAP)
+        doc.setDrawColor(...LINHA)
+        doc.setLineWidth(0.2)
+        doc.rect(x, y, lado, lado)
+        const url = await fotoDataURL(fotos[i].id).catch(() => null)
+        if (url) {
+          try {
+            const { width, height } = doc.getImageProperties(url)
+            const k = Math.min((lado - 1) / width, (lado - 1) / height)
+            doc.addImage(url, 'JPEG', x + (lado - width * k) / 2, y + (lado - height * k) / 2, width * k, height * k, undefined, 'FAST')
+          } catch {
+            // foto ilegível: fica a moldura com a legenda
+          }
+        }
+        doc.setFontSize(6.5)
+        doc.setTextColor(...CINZA)
+        doc.text(doc.splitTextToSize(lat(fotos[i].legenda), lado).slice(0, 2), x, y + lado + 3)
+      }
+      y += lado + LEGENDA + 4
+    }
+  }
+
   if (movimentacoes) {
     doc.addPage()
     titulo('Histórico de movimentações dos documentos', TOPO + 4)
@@ -456,11 +519,11 @@ export async function gerarPDF(registros, filtros, { movimentacoes = false } = {
 
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(9)
-    doc.text(lat(empresa.razao), M + c1 + 4, y + 6)
+    doc.text(lat(ident.razao), M + c1 + 4, y + 6)
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(7)
     doc.setTextColor(...CINZA)
-    doc.text(doc.splitTextToSize(lat(`${empresa.endereco}. CNPJ ${empresa.cnpj}`), W - 2 * M - c1 - c3 - 8), M + c1 + 4, y + 10)
+    doc.text(doc.splitTextToSize(lat([ident.endereco, ident.documento].filter(Boolean).join('. ')), W - 2 * M - c1 - c3 - 8), M + c1 + 4, y + 10)
 
     doc.setFontSize(7.5)
     doc.setTextColor(...GRAFITE)
@@ -492,7 +555,18 @@ export async function gerarZipDocumentos(registros, filtros, { movimentacoes = f
   for (let i = 0; i < ordenados.length; i++) {
     const r = ordenados[i]
     const blob = await gerarDocumento(r)
-    arquivos[`${rotuloRS(r.rs).replace(' ', '')}/${r.codigo}.pdf`] = new Uint8Array(await blob.arrayBuffer())
+    const pasta = rotuloRS(r.rs).replace(' ', '')
+    arquivos[`${pasta}/${r.codigo}.pdf`] = new Uint8Array(await blob.arrayBuffer())
+    // Os anexos originais (relatório da empresa, documento assinado, fotos) vão junto
+    const usados = new Set()
+    for (const a of arquivosDoRegistro(r)) {
+      const bruto = await arquivoDoAnexo(`${a.id}#${a.nome}`).catch(() => null)
+      if (!bruto) continue
+      let nome = a.nome.replace(/[\\/:*?"<>|]/g, '_') || 'anexo'
+      for (let n = 2; usados.has(nome); n++) nome = nome.replace(/(\.[^.]*)?$/, ` (${n})$1`)
+      usados.add(nome)
+      arquivos[`${pasta}/${r.codigo} anexos/${nome}`] = new Uint8Array(await bruto.arrayBuffer())
+    }
     onProgresso?.(i + 1, ordenados.length)
   }
   const planilhaBlob = await gerarXLSX(registros, filtros, { movimentacoes })

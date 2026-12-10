@@ -40,8 +40,10 @@ export async function textoDaPagina(pagina) {
 export async function linhasDoPDF(arquivo) {
   const pdf = await abrirPDF(arquivo)
   const linhas = []
+  const porPagina = [] // trechos com posição, para quem precisa ler tabelas e colunas
   for (let p = 1; p <= pdf.numPages; p++) {
     const trechos = await textoDaPagina(await pdf.getPage(p))
+    porPagina.push(trechos.map((t) => ({ ...t, pagina: p })))
     const porLinha = []
     for (const t of trechos.sort((a, b) => a.y - b.y || a.x - b.x)) {
       const l = porLinha.find((x) => Math.abs(x.y - t.y) < 0.006)
@@ -59,5 +61,5 @@ export async function linhasDoPDF(arquivo) {
       )
     }
   }
-  return { linhas: linhas.filter(Boolean), paginas: pdf.numPages }
+  return { linhas: linhas.filter(Boolean), paginas: pdf.numPages, trechos: porPagina }
 }

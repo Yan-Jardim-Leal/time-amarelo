@@ -1,8 +1,9 @@
 import { RS, rotuloRS, termos } from '../data/registros'
 import { acharItem, ondeFica } from './elementos-store'
-import { empresa } from '../data/mock'
 import { etapaAtual, etapasDe, finalizado, registrarEvento } from './registros-store'
 import { fotoDataURL } from './fotos'
+import { identificacao } from './map-store'
+import { fotosDosAnexos, nomeAnexo } from './anexos'
 import { perfilAtivo } from './perfil'
 import { dataBR, dataHoraBR, linhasCampo } from './formatar'
 
@@ -85,7 +86,12 @@ async function montar(reg) {
       const col = i % 4
       if (col === 0) quebra(lado + 3)
       try {
-        doc.addImage(url, 'JPEG', M + col * (lado + 3), y, lado, lado, undefined, 'FAST')
+        // Cabe no quadrado sem distorcer (o relatório fotografado costuma ser retrato)
+        const { width, height } = doc.getImageProperties(url)
+        const k = Math.min(lado / width, lado / height)
+        const w = width * k
+        const h = height * k
+        doc.addImage(url, 'JPEG', M + col * (lado + 3) + (lado - w) / 2, y + (lado - h) / 2, w, h, undefined, 'FAST')
       } catch {
         // foto ilegível: pula
       }
@@ -112,11 +118,11 @@ async function montar(reg) {
     doc.text(t('Registros de segurança'), M + 6, 19)
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(8.5)
-    doc.text(t(empresa.razao), M + 60, 14)
+    doc.text(t(identificacao().razao), M + 60, 14)
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(6.5)
     doc.setTextColor(...CINZA)
-    doc.text(doc.splitTextToSize(t(`${empresa.endereco}. CNPJ ${empresa.cnpj}`), L - 104), M + 60, 18)
+    doc.text(doc.splitTextToSize(t([identificacao().endereco, identificacao().documento].filter(Boolean).join('. ')), L - 104), M + 60, 18)
     doc.setFontSize(7.5)
     doc.setTextColor(...GRAFITE)
     doc.setFont('helvetica', 'bold')
@@ -145,7 +151,8 @@ async function montar(reg) {
   secao('Relato')
   for (const c of def.relato) for (const [k, v] of linhasCampo(c, reg.relato.valores[c.k])) linha(k, v)
   linha(def.obsObrigatoria ? 'Descrição' : 'Observações', reg.relato.obs)
-  linha('Anexos', reg.relato.anexos?.join(', '))
+  linha('Anexos', reg.relato.anexos?.map(nomeAnexo).join(', '))
+  await fotos(fotosDosAnexos(reg.relato.anexos))
 
   for (const e of etapasDe(reg)) {
     const d = reg.etapas[e.id]
@@ -155,7 +162,8 @@ async function montar(reg) {
     for (const c of e.campos) for (const [k, v] of linhasCampo(c, d.valores?.[c.k])) linha(k, v)
     for (const c of e.campos.filter((x) => x.tipo === 'fotos')) await fotos(d.valores?.[c.k] || [])
     linha('Observações', d.obs)
-    linha('Anexos', d.anexos?.join(', '))
+    linha('Anexos', d.anexos?.map(nomeAnexo).join(', '))
+    await fotos(fotosDosAnexos(d.anexos))
   }
 
   /* Rubricas (ou assinaturas, no RS 7): dois quadros por linha */

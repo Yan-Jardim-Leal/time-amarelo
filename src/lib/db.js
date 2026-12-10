@@ -22,3 +22,5 @@ async function idb(modo, f) {
 export const lerArquivo = (chave) => idb('readonly', (s) => s.get(chave))
 export const gravarArquivo = (chave, blob) => idb('readwrite', (s) => s.put(blob, chave))
 export const apagarArquivo = (chave) => idb('readwrite', (s) => s.delete(chave))
+export const listarChaves = () => idb('readonly', (s) => s.getAllKeys())
+export const limparArquivos = () => idb('readwrite', (s) => s.clear())

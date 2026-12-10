@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { empresa } from '../data/mock'
 
 // Dados do MAP (Medidas de Autoproteção) importado, guardados no navegador.
 
@@ -36,4 +37,26 @@ export function salvarMAP(novo) {
     // segue só em memória
   }
   ouvintes.forEach((f) => f())
+}
+
+/**
+ * Identificação do edifício para documentos e relatórios: com MAP (ou dados inseridos à mão),
+ * vale o que veio dele; sem MAP, a empresa de exemplo.
+ */
+export function identificacao() {
+  if (!dados?.estabelecimento) {
+    return { nome: empresa.nome, razao: empresa.razao, endereco: empresa.endereco, documento: `CNPJ ${empresa.cnpj}`, exemplo: true }
+  }
+  return {
+    nome: dados.estabelecimento,
+    razao: dados.entidade || dados.estabelecimento,
+    endereco: dados.morada || '',
+    documento: dados.nif ? `NIF ${dados.nif}` : '',
+    exemplo: false,
+  }
+}
+
+/** "Razão, documento. Endereço", sem partes vazias. */
+export function linhaIdentificacao(id = identificacao()) {
+  return [[id.razao, id.documento].filter(Boolean).join(', '), id.endereco].filter(Boolean).join('. ')
 }

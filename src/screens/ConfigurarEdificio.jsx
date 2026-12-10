@@ -1,20 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Building2, Check, FileUp, Flame, Layers, MapPinned, Radar, ScanSearch, ShieldCheck } from 'lucide-react'
+import { Building2, Check, ChevronLeft, ChevronRight, FileUp, Flame, Layers, MapPinned, PencilLine, Plus, Radar, ScanSearch, ShieldCheck, Wrench, X } from 'lucide-react'
 import SignalMark from '../components/SignalMark'
 import ImportarMAP from '../components/ImportarMAP'
-import { useMAP } from '../lib/map-store'
+import { mapAtual, salvarMAP, useMAP } from '../lib/map-store'
 import { UTILIZACOES } from '../lib/map'
 import { PROJETO, contagem, equipamentosDetectados } from '../data/apresentacao'
-import { carregarEdificio } from '../lib/elementos-store'
+import { carregarEdificio, importarElementos } from '../lib/elementos-store'
 import { instalarPlantas } from '../lib/plantas'
 import { remapearItens } from '../lib/registros-store'
 import { limparLogAlertas } from '../lib/alertas'
 import { corDoTipo } from '../lib/cores'
 
 /*
- * Primeiro acesso: a pessoa envia o projeto de SCI em PDF e o app "monta" o edifício.
+ * Primeiro acesso: a pessoa escolhe como montar o edifício.
+ *  - À mão: nome, morada e pisos; os equipamentos entram depois, pelo cadastro.
+ *  - MAP em PDF: o app lê edifícios, sistemas e equipamentos e a pessoa confere.
+ *  - Pranchas (projeto de SCI em PDF): o app "monta" o edifício com as plantas.
  *
+ * Sobre as pranchas:
  * É uma apresentação: a análise é encenada (etapas com tempo), mas o resultado é real.
  * As plantas e as posições vêm do projeto P1045-SCI, extraídas antes por
  * scripts/extrair-apresentacao.py, e são gravadas no app como se tivessem sido detectadas agora.
@@ -42,18 +46,17 @@ async function contarPaginas(arquivo) {
   }
 }
 
-export default function ConfigurarEdificio({ onPronto, onPular }) {
-  const [fase, setFase] = useState('envio') // envio | analise | pronto
+export default function ConfigurarEdificio({ onPronto, onPular, primeiro = true }) {
+  const [fase, setFase] = useState('escolha') // escolha | manual | map | analise | pronto
+  const [resultado, setResultado] = useState(null) // o que a tela final mostra, conforme o caminho
   const [arquivo, setArquivo] = useState(null)
   const [passo, setPasso] = useState(0)
   const [notas, setNotas] = useState({})
   const [piso, setPiso] = useState(-1)
   const [varrido, setVarrido] = useState(0)
-  const [mapa, setMapa] = useState(null)
   const input = useRef(null)
   const vivo = useRef(true)
   const map = useMAP()
-  const [mapAberto, setMapAberto] = useState(false)
   // Liga de novo na montagem: no modo estrito do React o efeito roda, desmonta e roda outra vez
   useEffect(() => {
     vivo.current = true
@@ -121,11 +124,25 @@ export default function ConfigurarEdificio({ onPronto, onPular }) {
     limparLogAlertas()
     await Promise.all([instalarPlantas(PROJETO.pisos), esperar(1500)])
     if (!vivo.current) return
-    setMapa(novos)
+    setResultado({
+      titulo: 'Edifício pronto',
+      sub: `${PROJETO.titulo}. ${PROJETO.cliente}. ${PROJETO.endereco}.`,
+      numeros: [
+        [total.pisos, 'pisos com planta', Building2],
+        [total.extintores, 'extintores', Flame],
+        [total.detectores, 'detectores de fumo', Radar],
+      ],
+      nota: `Cada equipamento já está no lugar certo da planta, com a manutenção anual agendada e os avisos ligados. ${novos.length} itens cadastrados.`,
+    })
     setNotas((n) => ({ ...n, posicionar: `${novos.length} equipamentos na planta, manutenção anual agendada` }))
     setPasso(5)
     await esperar(700)
     setFase('pronto')
+  }
+
+  function escolher(id) {
+    if (id === 'pranchas') input.current.click()
+    else setFase(id)
   }
 
   const p = piso >= 0 ? PROJETO.pisos[piso] : null
@@ -151,53 +168,81 @@ export default function ConfigurarEdificio({ onPronto, onPular }) {
       </header>
 
       <AnimatePresence mode="wait">
-        {fase === 'envio' && (
-          <motion.section key="envio" className="ed-corpo" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }}>
-            <h1 className="display ed-titulo">Vamos montar o seu edifício</h1>
-            <p className="ed-sub">Envie o projeto de segurança contra incêndio em PDF. O Vigora encontra as plantas, os pisos e os equipamentos, e já agenda as manutenções.</p>
+        {fase === 'escolha' && (
+          <motion.section key="escolha" className="ed-corpo" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }}>
+            <h1 className="display ed-titulo">{primeiro ? 'Vamos montar o seu edifício' : `Vamos montar ${mapAtual()?.estabelecimento || 'o novo edifício'}`}</h1>
+            <p className="ed-sub">Escolha por onde começar. Dá para completar o resto depois, em Empresa e Equipamentos.</p>
 
-            <input ref={input} type="file" accept="application/pdf" className="sr-only" aria-label="Projeto em PDF" onChange={(e) => e.target.files[0] && analisar(e.target.files[0])} />
-            <motion.button type="button" className="ed-drop" whileTap={{ scale: 0.98 }} onClick={() => input.current.click()}>
-              <motion.span className="ed-drop-ico" animate={{ y: [0, -6, 0] }} transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}>
-                <FileUp size={34} />
-              </motion.span>
-              <strong>Enviar projeto (PDF)</strong>
-              <span>Plantas de deteção, extinção e evacuação</span>
-            </motion.button>
-
-            <ul className="ed-lista">
-              <li>
-                <Layers size={16} /> Separa as pranchas e reconhece cada piso
-              </li>
-              <li>
-                <Radar size={16} /> Encontra extintores e detectores nos desenhos
-              </li>
-              <li>
-                <MapPinned size={16} /> Coloca cada equipamento no lugar certo da planta
-              </li>
+            <input ref={input} type="file" accept="application/pdf" className="sr-only" aria-label="Pranchas do projeto em PDF" onChange={(e) => e.target.files[0] && analisar(e.target.files[0])} />
+            <ul className="ed-opcoes">
+              {[
+                ['manual', PencilLine, 'Inserir os dados à mão', 'Nome, morada e pisos. Os equipamentos você cadastra depois, um a um.'],
+                ['map', ShieldCheck, 'Importar o MAP (PDF)', 'Medidas de Autoproteção ou plano de emergência: edifícios, sistemas, equipamentos e contactos.'],
+                ['pranchas', Layers, 'Enviar as pranchas (PDF)', 'Projeto de SCI: plantas dos pisos com cada equipamento no lugar.'],
+              ].map(([id, Icone, titulo, desc], i) => (
+                <motion.li key={id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + i * 0.06, type: 'spring', stiffness: 380, damping: 30 }}>
+                  <motion.button type="button" className="ed-opcao" whileTap={{ scale: 0.98 }} onClick={() => escolher(id)}>
+                    <span className="ed-opcao-ico">
+                      <Icone size={22} />
+                    </span>
+                    <span className="ed-opcao-txt">
+                      <strong>{titulo}</strong>
+                      <span>{desc}</span>
+                    </span>
+                    <ChevronRight size={20} className="ed-opcao-chev" />
+                  </motion.button>
+                </motion.li>
+              ))}
             </ul>
 
-            <div className="ed-map">
-              <span className="field-label">Tem também o MAP (Medidas de Autoproteção)?</span>
-              {map && !mapAberto ? (
-                <div className="ed-map-ok">
-                  <Check size={16} strokeWidth={3} />
-                  <span>
-                    <strong>MAP importado</strong>
-                    <span>{resumoMAP(map)}</span>
-                  </span>
-                  <button type="button" className="link-btn" onClick={() => setMapAberto(true)}>
-                    Trocar
-                  </button>
-                </div>
-              ) : (
-                <ImportarMAP compacto onConcluido={() => setMapAberto(false)} />
-              )}
-            </div>
-
             <button type="button" className="link-btn" onClick={onPular}>
-              Agora não, usar o edifício de exemplo
+              {primeiro ? 'Agora não, usar o edifício de exemplo' : 'Agora não, começar com o edifício vazio'}
             </button>
+          </motion.section>
+        )}
+
+        {fase === 'manual' && (
+          <motion.section key="manual" className="ed-corpo" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }}>
+            <button type="button" className="link-btn link-left ed-voltar" onClick={() => setFase('escolha')}>
+              <ChevronLeft size={16} /> Outras opções
+            </button>
+            <h1 className="display ed-titulo">Dados do edifício</h1>
+            <Manual
+              onPronto={(r) => {
+                setResultado(r)
+                setFase('pronto')
+              }}
+            />
+          </motion.section>
+        )}
+
+        {fase === 'map' && (
+          <motion.section key="map" className="ed-corpo" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }}>
+            <button type="button" className="link-btn link-left ed-voltar" onClick={() => setFase('escolha')}>
+              <ChevronLeft size={16} /> Outras opções
+            </button>
+            <h1 className="display ed-titulo">Importar o MAP</h1>
+            <p className="ed-sub">O Vigora lê o PDF e mostra o que encontrou. Nada entra no cadastro antes de você conferir.</p>
+            <ImportarMAP
+              substituir
+              onConcluido={(v, { criados }) => {
+                const equip = v.equipamentos.filter((g) => g.incluir && g.categoria === 'equipamento').reduce((n, g) => n + (Number(g.quantidade) || 0), 0)
+                const sist = v.equipamentos.filter((g) => g.incluir && g.categoria === 'instalacao').length
+                setResultado({
+                  titulo: 'Edifício pronto',
+                  sub: [v.estabelecimento, v.morada].filter(Boolean).join('. ') || v.arquivo,
+                  numeros: [
+                    [v.edificios.length || new Set(v.equipamentos.map((g) => g.edificio)).size, 'edifícios e blocos', Building2],
+                    [equip, 'equipamentos', Flame],
+                    [sist, 'sistemas', Wrench],
+                  ],
+                  nota: criados
+                    ? `${criados} itens cadastrados a partir do MAP, com as operações de manutenção de cada tipo. Envie as plantas em Planta para posicioná-los.`
+                    : 'Dados do MAP salvos. Os equipamentos entram pelo cadastro.',
+                })
+                setFase('pronto')
+              }}
+            />
           </motion.section>
         )}
 
@@ -290,43 +335,35 @@ export default function ConfigurarEdificio({ onPronto, onPular }) {
             <motion.span className="ed-ok" initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 16 }}>
               <Check size={34} strokeWidth={3} />
             </motion.span>
-            <h1 className="display ed-titulo">Edifício pronto</h1>
-            <p className="ed-sub">
-              {PROJETO.titulo}. {PROJETO.cliente}.
-              <br />
-              {PROJETO.endereco}.
-            </p>
+            <h1 className="display ed-titulo">{resultado?.titulo || 'Edifício pronto'}</h1>
+            {resultado?.sub && <p className="ed-sub">{resultado.sub}</p>}
 
-            <div className="ed-numeros">
-              {[
-                [total.pisos, 'pisos com planta', Building2],
-                [total.extintores, 'extintores', Flame],
-                [total.detectores, 'detectores de fumo', Radar],
-              ].map(([n, rotulo, Icone], i) => (
-                <motion.div key={rotulo} className="ed-numero" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.1 }}>
-                  <Icone size={18} />
-                  <strong className="display">{n}</strong>
-                  <span>{rotulo}</span>
-                </motion.div>
-              ))}
-            </div>
+            {resultado?.numeros && (
+              <div className="ed-numeros">
+                {resultado.numeros.map(([n, rotulo, Icone], i) => (
+                  <motion.div key={rotulo} className="ed-numero" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 + i * 0.1 }}>
+                    <Icone size={18} />
+                    <strong className="display">{n}</strong>
+                    <span>{rotulo}</span>
+                  </motion.div>
+                ))}
+              </div>
+            )}
 
             {map && (
               <div className="ed-map-ok">
                 <ShieldCheckIcon />
                 <span>
-                  <strong>Medidas de Autoproteção</strong>
+                  <strong>{map.arquivo ? 'Medidas de Autoproteção' : 'Dados do edifício'}</strong>
                   <span>{resumoMAP(map)}</span>
                 </span>
               </div>
             )}
 
-            <p className="ed-sub ed-nota">
-              Cada equipamento já está no lugar certo da planta, com a manutenção anual agendada e os avisos ligados. {mapa ? `${mapa.length} itens cadastrados.` : ''}
-            </p>
+            {resultado?.nota && <p className="ed-sub ed-nota">{resultado.nota}</p>}
 
-            <motion.button type="button" className="btn btn-primary" whileTap={{ scale: 0.97 }} onClick={onPronto}>
-              Abrir o Vigora
+            <motion.button type="button" className="btn btn-primary" whileTap={{ scale: 0.97 }} onClick={() => onPronto(resultado?.abrir)}>
+              {resultado?.botao || 'Abrir o Vigora'}
             </motion.button>
           </motion.section>
         )}
@@ -337,9 +374,124 @@ export default function ConfigurarEdificio({ onPronto, onPular }) {
 
 const ShieldCheckIcon = () => <ShieldCheck size={16} />
 
+/* ---------- Inserção manual ---------- */
+
+const PISOS_SUGERIDOS = ['Cave', 'Rés-do-chão', '1.º andar', '2.º andar', '3.º andar']
+
+function Manual({ onPronto }) {
+  // Num edifício novo (Edifícios > Adicionar), o nome já vem preenchido
+  const [v, setV] = useState(() => ({ estabelecimento: mapAtual()?.estabelecimento || '', morada: mapAtual()?.morada || '', efetivo: mapAtual()?.efetivo || '' }))
+  const [pisos, setPisos] = useState(['Rés-do-chão'])
+  const [novoPiso, setNovoPiso] = useState('')
+  const [vazio, setVazio] = useState(true)
+  const [erro, setErro] = useState(false)
+
+  function adicionarPiso(nome) {
+    const n = nome.trim()
+    if (n && !pisos.some((p) => p.toLowerCase() === n.toLowerCase())) setPisos([...pisos, n])
+    setNovoPiso('')
+  }
+
+  function concluir() {
+    if (!v.estabelecimento.trim() || !pisos.length) return setErro(true)
+    salvarMAP({
+      estabelecimento: v.estabelecimento.trim(),
+      morada: v.morada.trim(),
+      efetivo: v.efetivo,
+      pisos: String(pisos.length),
+      andares: pisos,
+      edificios: [{ nome: v.estabelecimento.trim(), pisos: pisos.length }],
+      utilizacoes: [],
+      medidas: [],
+      contactos: [],
+      equipa: [],
+      manual: true,
+    })
+    // Começar do zero tira o edifício de exemplo; os registros de exemplo ficam como histórico
+    if (vazio) importarElementos([], { substituir: true })
+    limparLogAlertas()
+    onPronto({
+      titulo: 'Edifício criado',
+      sub: [v.estabelecimento.trim(), v.morada.trim()].filter(Boolean).join('. '),
+      numeros: [[pisos.length, pisos.length === 1 ? 'piso' : 'pisos', Building2]],
+      nota: vazio
+        ? 'Agora cadastre os equipamentos e as instalações: cada um recebe as operações de manutenção do seu tipo.'
+        : 'Os equipamentos de exemplo continuam no cadastro. Edite ou apague em Equipamentos.',
+      abrir: 'equipamentos',
+      botao: 'Cadastrar os equipamentos',
+    })
+  }
+
+  const campo = (k, rotulo, extra = {}) => (
+    <div className={erro && extra.obrigatorio && !v[k].trim() ? 'field field-erro' : 'field'}>
+      <label htmlFor={`ed-${k}`}>
+        {rotulo}
+        {extra.obrigatorio && <span className="req"> (obrigatório)</span>}
+      </label>
+      <input id={`ed-${k}`} className="input" value={v[k]} placeholder={extra.placeholder} type={extra.tipo || 'text'} onChange={(e) => setV({ ...v, [k]: e.target.value })} />
+    </div>
+  )
+
+  return (
+    <div className="ed-manual">
+      {campo('estabelecimento', 'Nome do edifício ou estabelecimento', { obrigatorio: true, placeholder: 'Ex.: Escola Básica de Fátima' })}
+      {campo('morada', 'Morada', { placeholder: 'Rua, número, localidade' })}
+      {campo('efetivo', 'Efetivo (pessoas no edifício)', { tipo: 'number', placeholder: 'Ex.: 250' })}
+
+      <fieldset className={erro && !pisos.length ? 'field field-erro' : 'field'}>
+        <legend className="field-label">Pisos</legend>
+        <div className="chips">
+          {pisos.map((p) => (
+            <span key={p} className="chip chip-on ed-piso-chip">
+              {p}
+              <button type="button" aria-label={`Tirar ${p}`} onClick={() => setPisos(pisos.filter((x) => x !== p))}>
+                <X size={14} />
+              </button>
+            </span>
+          ))}
+        </div>
+        <div className="chips">
+          {PISOS_SUGERIDOS.filter((p) => !pisos.includes(p)).map((p) => (
+            <button key={p} type="button" className="chip" onClick={() => adicionarPiso(p)}>
+              <Plus size={14} /> {p}
+            </button>
+          ))}
+        </div>
+        <div className="ed-piso-novo">
+          <input
+            className="input"
+            aria-label="Outro piso"
+            placeholder="Outro piso (ex.: Sobreloja)"
+            value={novoPiso}
+            onChange={(e) => setNovoPiso(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && adicionarPiso(novoPiso)}
+          />
+          <button type="button" className="chip" disabled={!novoPiso.trim()} onClick={() => adicionarPiso(novoPiso)}>
+            Adicionar
+          </button>
+        </div>
+      </fieldset>
+
+      <label className="toggle">
+        <input type="checkbox" checked={vazio} onChange={(e) => setVazio(e.target.checked)} />
+        <span>
+          <strong>Começar com o cadastro vazio</strong>
+          <span>Tira os equipamentos de exemplo. Desmarque para explorar o app com eles.</span>
+        </span>
+      </label>
+
+      {erro && <p className="form-error">Preencha o nome e ao menos um piso.</p>}
+      <motion.button type="button" className="btn btn-primary" whileTap={{ scale: 0.97 }} onClick={concluir}>
+        Criar o edifício
+      </motion.button>
+    </div>
+  )
+}
+
 function resumoMAP(m) {
   return [
     m.estabelecimento,
+    m.manual && m.andares?.length ? `Pisos: ${m.andares.join(', ')}` : '',
     m.utilizacoes?.length ? m.utilizacoes.map((u) => `UT ${u} (${UTILIZACOES[u].toLowerCase()})`).join(', ') : '',
     m.categoria ? `${m.categoria} categoria de risco` : '',
     m.responsavel ? `RS: ${m.responsavel}` : '',

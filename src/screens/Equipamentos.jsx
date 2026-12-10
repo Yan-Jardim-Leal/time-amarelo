@@ -6,11 +6,12 @@ import BottomSheet from '../components/BottomSheet'
 import { baixarEtiquetas, imprimirEtiquetas, TAMANHOS } from '../lib/qr'
 import { useToast } from '../components/Toast'
 import { useNav } from '../lib/navigation'
-import { andaresDe, diasAte, ondeFica, ordenarAndares, statusDe, useElementos } from '../lib/elementos-store'
+import { andaresDe, diasAte, ondeFica, ordenarAndares, proximaOperacao, statusDe, useElementos } from '../lib/elementos-store'
 import { removerPlanta, usePlanta, usePlantasMeta } from '../lib/plantas'
 import { enviarPlantaEPosicionar } from '../lib/planta-envio'
 import { formatarData } from '../data/mock'
 import { quantitativoPorTipo } from '../lib/quantitativo'
+import { usePermissoes } from '../lib/cargos'
 
 const STATUS = {
   ok: ['Em dia', 'pill-ok'],
@@ -19,6 +20,7 @@ const STATUS = {
 }
 
 export default function Equipamentos() {
+  const { pode } = usePermissoes()
   const nav = useNav()
   const todos = useElementos()
   const [aba, setAba] = useState('equipamento')
@@ -42,9 +44,11 @@ export default function Equipamentos() {
       <TopBar
         title="Equipamentos"
         right={
-          <button type="button" className="icon-btn" aria-label="Cadastrar novo" onClick={() => nav.push('equipamentoForm', { categoria: aba })}>
-            <Plus size={24} />
-          </button>
+          pode('equipamentos') && (
+            <button type="button" className="icon-btn" aria-label="Cadastrar novo" onClick={() => nav.push('equipamentoForm', { categoria: aba })}>
+              <Plus size={24} />
+            </button>
+          )
         }
       />
 
@@ -78,7 +82,7 @@ export default function Equipamentos() {
           <button type="button" className="btn btn-ghost" onClick={() => setImprimir(true)}>
             <QrCode size={18} /> Imprimir QR codes
           </button>
-          {aba === 'equipamento' && (
+          {aba === 'equipamento' && pode('equipamentos') && (
             <button type="button" className="btn btn-ghost" onClick={() => nav.push('importarQuantitativo')}>
               <FileSpreadsheet size={18} /> Importar quantitativo
             </button>
@@ -101,7 +105,8 @@ export default function Equipamentos() {
         <AnimatePresence initial={false} mode="popLayout">
           {lista.map((e) => {
             const st = statusDe(e)
-            const d = diasAte(e.proximaManutencao)
+            const op = proximaOperacao(e)
+            const d = op?.proxima ? diasAte(op.proxima) : 0
             return (
               <motion.li
                 key={e.id}
@@ -118,9 +123,8 @@ export default function Equipamentos() {
                     </strong>
                     <span>{ondeFica(e)}</span>
                     <span className="eq-next">
-                      {e.proximaManutencao
-                        ? `Manutenção ${d < 0 ? 'venceu' : 'em'} ${formatarData(e.proximaManutencao)}${e.planta ? '' : ', fora da planta'}`
-                        : 'Sem data de manutenção'}
+                      {op?.proxima ? `${op.nome} ${d < 0 ? 'venceu' : 'em'} ${formatarData(op.proxima)}` : 'Sem data de manutenção'}
+                      {e.planta ? '' : ', fora da planta'}
                     </span>
                   </span>
                   <span className={`pill ${STATUS[st][1]}`}>{STATUS[st][0]}</span>

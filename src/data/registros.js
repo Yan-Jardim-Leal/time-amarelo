@@ -42,6 +42,20 @@ const INTERVENCAO_FOTO = {
   ...INTERVENCAO,
   campos: [...INTERVENCAO.campos, { k: 'fotos', tipo: 'fotos', rotulo: 'Fotos do que foi feito', obrigatorio: true }],
 }
+// Manutenções (RS 4 e RS 5): qual operação foi feita, e na intervenção a data, o resultado
+// de cada item e o relatório da empresa, que vale para todos os itens do registro
+const OPERACAO = { k: 'operacao', tipo: 'operacao', rotulo: 'Operação feita', obrigatorio: true }
+const INTERVENCAO_OPERACAO = {
+  ...INTERVENCAO,
+  pergunta: 'Quem fez e qual foi o resultado?',
+  dicaAnexos: 'Um relatório só para todos os itens deste registro. Anexe a cópia que a empresa entregou.',
+  campos: [
+    ...INTERVENCAO.campos,
+    { k: 'dataOperacao', tipo: 'date', rotulo: 'Data em que foi feita', obrigatorio: true },
+    { k: 'resultados', tipo: 'resultados', rotulo: 'Resultado de cada item', obrigatorio: true },
+    refRelatorio,
+  ],
+}
 const CUSTOS = {
   id: 'custos',
   nome: 'Custos',
@@ -216,7 +230,12 @@ export const RS = {
         nome: 'Entidade',
         pergunta: 'Quem realizou?',
         acao: 'Salvar entidade',
-        campos: [pessoa('responsavel', 'Quem realizou', ['Entidade', 'Nome', 'Função']), refRelatorio],
+        campos: [
+          pessoa('responsavel', 'Quem realizou', ['Entidade', 'Nome', 'Função']),
+          refRelatorio,
+          // Cada não conformidade com prazo vira uma anomalia (DL 220/2008, art. 19.º, n.º 7)
+          { k: 'naoConformidades', tipo: 'naoConformidades', rotulo: 'Não conformidades apontadas no relatório' },
+        ],
       },
       CUSTOS,
       RUBRICA,
@@ -250,8 +269,8 @@ export const RS = {
     resumo: 'Elemento, tipo e motivo da ação, data e responsável.',
     alvo: 'instalacoes',
     dica: 'Tipo e motivo da manutenção (opcional).',
-    relato: [],
-    etapas: [INTERVENCAO, CUSTOS, RUBRICA],
+    relato: [OPERACAO],
+    etapas: [INTERVENCAO_OPERACAO, CUSTOS, RUBRICA],
   },
   RS5: {
     titulo: 'Manutenção em equipamento',
@@ -260,8 +279,8 @@ export const RS = {
     resumo: 'Elemento, tipo e motivo da ação, data, responsável e relatório.',
     alvo: 'equipamentos',
     dica: 'Tipo e motivo da manutenção (opcional).',
-    relato: [],
-    etapas: [INTERVENCAO, CUSTOS, RUBRICA],
+    relato: [OPERACAO],
+    etapas: [INTERVENCAO_OPERACAO, CUSTOS, RUBRICA],
   },
   RS6: {
     titulo: 'Modificações, alterações e trabalhos perigosos',
@@ -428,10 +447,18 @@ export const PERGUNTAS = {
   },
   usouEquipamentos: {
     titulo: 'Usaram equipamentos na ocorrência?',
-    subtitulo: 'Os equipamentos usados entram em Pendentes como manutenção (RS 5), por exemplo para recarregar um extintor.',
+    subtitulo: 'Os equipamentos usados entram em Pendentes como manutenção (RS 5), por exemplo para recarregar um extintor. Depois: chamaram os bombeiros?',
     opcoes: [
       { id: 'sim', nome: 'Sim', desc: 'Escolher quais', icone: 'sim', proximo: { usados: true } },
-      { id: 'nao', nome: 'Não', desc: 'Nenhum equipamento foi usado', icone: 'nao', proximo: { enviar: true } },
+      { id: 'nao', nome: 'Não', rotulo: 'Sem equipamentos', desc: 'Nenhum equipamento foi usado', icone: 'nao', proximo: { pergunta: 'chamouBombeiros' } },
+    ],
+  },
+  chamouBombeiros: {
+    titulo: 'Chamaram os bombeiros?',
+    subtitulo: 'A intervenção deles fica num registro próprio (RS 8), ligado a esta ocorrência, com a cópia do relatório que deixarem.',
+    opcoes: [
+      { id: 'sim', nome: 'Sim', rotulo: 'Com bombeiros', desc: 'Registrar a intervenção (RS 8)', icone: 'sim', proximo: { rs: 'RS8' } },
+      { id: 'nao', nome: 'Não', rotulo: 'Sem bombeiros', desc: 'Só a ocorrência', icone: 'nao', proximo: { enviar: true } },
     ],
   },
 }

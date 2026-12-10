@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { RS, termos } from '../data/registros'
 import { empresa, perfis } from '../data/mock'
-import { acharItem } from './elementos-store'
+import { acharItem, registrarOperacao } from './elementos-store'
 import { perfilAtivo } from './perfil'
+import { identificacao } from './map-store'
 
 /*
  * Registros com fluxo de etapas, guardados no navegador.
@@ -15,6 +16,8 @@ import { perfilAtivo } from './perfil'
  *   atual: 0,                                // índice da etapa pendente; = nº de etapas quando finalizado
  *   assinantes: [{ nome, papel, pedidoEm, assinado: { modo, imagem, em } | null }],
  *   eventos: [{ tipo, em, por, texto }],  // movimentações do documento, da mais antiga à mais nova
+ *   origem: { codigo, regra, base } | null,  // registro que gerou este (atos em cadeia, src/lib/atos.js)
+ *   derivados: [{ codigo, regra, base }],   // registros gerados a partir deste
  * }
  *
  * A etapa de assinatura termina quando todos os assinantes escolhidos assinam no app,
@@ -125,6 +128,74 @@ function assinar(f) {
   return () => ouvintes.delete(f)
 }
 
+/* ---------- Lixeira ---------- */
+
+// Registros excluídos ficam aqui até serem restaurados ou apagados de vez.
+// Cada um guarda { ...registro, excluido: { em, por, motivo } }.
+const KEY_LIXEIRA = 'sa:lixeira-v1'
+let lixeira = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(KEY_LIXEIRA)) || []
+  } catch {
+    return []
+  }
+})()
+
+function publicarLixeira(nova) {
+  lixeira = nova
+  try {
+    localStorage.setItem(KEY_LIXEIRA, JSON.stringify(lixeira))
+  } catch {
+    // segue só em memória
+  }
+  ouvintes.forEach((f) => f())
+}
+
+export function useLixeira() {
+  return useSyncExternalStore(assinar, () => lixeira)
+}
+
+/**
+ * Tira o registro das listas, das exportações e dos alertas e põe na lixeira, com o motivo.
+ * O registro de origem e os derivados ganham uma movimentação contando a exclusão.
+ */
+export function excluirRegistro(codigo, motivo) {
+  const reg = registros.find((r) => r.codigo === codigo)
+  if (!reg) return false
+  const excluido = { em: new Date().toISOString(), por: perfilAtivo().nome, motivo: motivo.trim() }
+  const ligados = new Set([reg.origem?.codigo, ...(reg.derivados || []).map((d) => d.codigo)].filter(Boolean))
+  publicar(
+    registros
+      .filter((r) => r.codigo !== codigo)
+      .map((r) => (ligados.has(r.codigo) ? comEventos(r, evento('exclusao', `${codigo} (ligado a este) foi para a lixeira: ${excluido.motivo}.`)) : r)),
+  )
+  publicarLixeira([{ ...comEventos(reg, evento('exclusao', `Excluído: ${excluido.motivo}.`)), excluido }, ...lixeira])
+  return true
+}
+
+export function restaurarRegistro(codigo) {
+  const reg = lixeira.find((r) => r.codigo === codigo)
+  if (!reg) return false
+  const { excluido, ...resto } = reg
+  publicarLixeira(lixeira.filter((r) => r.codigo !== codigo))
+  publicar([comEventos(resto, evento('restaurado', `Restaurado da lixeira (excluído em ${excluido.em.slice(0, 10).split('-').reverse().join('/')} por ${excluido.por}).`)), ...registros])
+  return true
+}
+
+/** Apaga de vez. Devolve as chaves dos arquivos (fotos e anexos) que deixam de ser usados. */
+export function apagarDeVez(codigo) {
+  const reg = lixeira.find((r) => r.codigo === codigo)
+  if (!reg) return []
+  publicarLixeira(lixeira.filter((r) => r.codigo !== codigo))
+  const textos = [...(reg.relato?.anexos || []), ...Object.values(reg.etapas || {}).flatMap((d) => [...(d.anexos || []), ...Object.values(d.valores || {}).flat()])]
+  return [...new Set(textos.filter((x) => typeof x === 'string').map((x) => x.match(/^((?:foto|arq):[^#]+)/)?.[1]).filter(Boolean))]
+}
+
+/** Todos os registros ativos (fora dos componentes, ex.: backup). */
+export function todosRegistros() {
+  return registros
+}
+
 export function useRegistros() {
   return useSyncExternalStore(assinar, () => registros)
 }
@@ -204,25 +275,72 @@ function novoCodigo(rs) {
   return codigo
 }
 
-export function criarRegistro({ rs, itens = [], relato }) {
+/**
+ * Cria um registro. Nos atos em cadeia, `origem` liga ao registro que o gerou (que ganha o derivado)
+ * e `etapas` já vem com as etapas que o ato preencheu (ex.: a intervenção copiada da anomalia).
+ */
+export function criarRegistro({ rs, itens = [], relato, origem = null, etapas = {} }) {
+  const prontas = RS[rs].etapas.filter((e) => etapas[e.id]).length
+  const prox = RS[rs].etapas[prontas]
+  const eventos = [evento('criado', `Relato enviado. Entrou em Pendentes: ${prox ? prox.nome.toLowerCase() : 'finalizado'}.`)]
+  if (origem) eventos.push(evento('origem', `Gerado a partir de ${origem.codigo}: ${origem.motivo || origem.regra}. ${origem.base}.`))
   const reg = {
     codigo: novoCodigo(rs),
     rs,
     criadoEm: new Date().toISOString(),
     autor: perfilAtivo().nome,
-    edificio: empresa.nome,
+    edificio: identificacao().nome,
     itens,
     relato,
-    etapas: {},
-    atual: 0,
+    etapas,
+    atual: prontas,
     assinantes: [],
-    eventos: [evento('criado', `Relato enviado. Entrou em Pendentes: ${RS[rs].etapas[0].nome.toLowerCase()}.`)],
+    origem: origem ? { codigo: origem.codigo, regra: origem.regra, base: origem.base, motivo: origem.motivo } : null,
+    derivados: [],
+    eventos,
   }
-  publicar([reg, ...registros])
+  const pai = origem && registros.find((r) => r.codigo === origem.codigo)
+  publicar([
+    reg,
+    ...registros.map((r) =>
+      r === pai
+        ? comEventos(
+            { ...r, derivados: [...(r.derivados || []), { codigo: reg.codigo, regra: origem.regra, base: origem.base, motivo: origem.motivo }] },
+            evento('derivado', `Gerou ${reg.codigo} (${RS[rs].titulo.toLowerCase()}): ${origem.motivo || origem.regra}.`),
+          )
+        : r,
+    ),
+  ])
   return reg
 }
 
+/** Registro atual pelo código (fora dos componentes). */
+export function registroPorCodigo(codigo) {
+  return registros.find((r) => r.codigo === codigo) || null
+}
+
+/** Marca as propostas de atos em cadeia já decididas (feitas ou dispensadas), para não voltarem. */
+export function decidirAtos(codigo, chaves) {
+  publicar(registros.map((r) => (r.codigo === codigo ? { ...r, atosDecididos: [...new Set([...(r.atosDecididos || []), ...chaves])] } : r)))
+}
+
+/** Anota no registro que um ato em cadeia foi dispensado ou agendou um prazo. */
+export function anotarAto(codigo, texto) {
+  registrarEvento(codigo, 'ato', texto)
+}
+
 export function concluirEtapa(codigo, dados) {
+  const reg = registros.find((r) => r.codigo === codigo)
+  // Manutenção (RS 4 e RS 5): a intervenção registrada atualiza a operação em todos os itens
+  if (reg && !finalizado(reg) && ['RS4', 'RS5'].includes(reg.rs) && etapaAtual(reg).id === 'intervencao') {
+    const d = new Date()
+    const hojeISO = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    registrarOperacao(reg.itens, reg.relato.valores?.operacao, dados.valores?.dataOperacao || hojeISO, {
+      registro: reg.codigo,
+      relatorio: dados.valores?.refRelatorio?.trim() || '',
+      resultados: dados.valores?.resultados,
+    })
+  }
   publicar(
     registros.map((r) => {
       if (r.codigo !== codigo || finalizado(r)) return r

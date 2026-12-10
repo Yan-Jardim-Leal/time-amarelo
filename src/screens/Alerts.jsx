@@ -4,6 +4,7 @@ import { ChevronDown, MapPin } from 'lucide-react'
 import TopBar from '../components/TopBar'
 import { avisos } from '../data/mock'
 import { pendenciasDe, useElementos } from '../lib/elementos-store'
+import { pendenciasDePrazos, usePrazos } from '../lib/prazos'
 
 
 const LISTA = { hidden: {}, show: { transition: { staggerChildren: 0.05 } } }
@@ -13,7 +14,9 @@ const ITEM = {
 }
 
 export default function Alerts({ aba: abaInicial = 'pendencias' }) {
-  const pendencias = pendenciasDe(useElementos())
+  // Prazos legais (próximo simulacro, inspeção regular...) entram junto com as manutenções
+  const prazosLegais = usePrazos()
+  const pendencias = [...pendenciasDePrazos(prazosLegais), ...pendenciasDe(useElementos())]
   const ABAS = [
     { id: 'pendencias', nome: 'Pendências', itens: pendencias },
     { id: 'avisos', nome: 'Avisos', itens: avisos },

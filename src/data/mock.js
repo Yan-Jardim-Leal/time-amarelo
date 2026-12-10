@@ -8,15 +8,20 @@ export const empresa = {
   responsavel: 'Carla Menezes',
   avcb: { numero: 'AVCB 0457/2025', validade: '2027-03-18' },
   brigada: [
-    { nome: 'Carla Menezes', papel: 'Coordenadora da brigada', email: 'carla.menezes@ribeira.example' },
-    { nome: 'Rafael Souza', papel: 'Brigadista, turno A', email: 'rafael.souza@ribeira.example' },
-    { nome: 'Juliana Prado', papel: 'Brigadista, turno B', email: 'juliana.prado@ribeira.example' },
-    { nome: 'Diego Ramos', papel: 'Brigadista, turno C', email: 'diego.ramos@ribeira.example' },
+    { nome: 'Carla Menezes', papel: 'Coordenadora da brigada', email: 'carla.menezes@ribeira.example', cargo: 'responsavel' },
+    { nome: 'Rafael Souza', papel: 'Brigadista, turno A', email: 'rafael.souza@ribeira.example', cargo: 'brigadista' },
+    { nome: 'Juliana Prado', papel: 'Brigadista, turno B', email: 'juliana.prado@ribeira.example', cargo: 'brigadista' },
+    { nome: 'Diego Ramos', papel: 'Brigadista, turno C', email: 'diego.ramos@ribeira.example', cargo: 'tecnico' },
   ],
 }
 
 // Perfis que podem entrar no app e assinar registros
-export const perfis = [{ nome: 'Marina Alves', papel: 'Técnica de segurança', email: 'marina.alves@ribeira.example' }, ...empresa.brigada]
+// `cargo` define o que cada um pode fazer (src/lib/cargos.js); o responsável pode mudar no app
+export const perfis = [
+  { nome: 'Marina Alves', papel: 'Técnica de segurança', email: 'marina.alves@ribeira.example', cargo: 'delegado' },
+  ...empresa.brigada,
+  { nome: 'Sofia Lemos', papel: 'Consultora de SCIE (externa)', email: 'sofia.lemos@consultoria.example', cargo: 'consultor' },
+]
 
 export function iniciais(nome) {
   return nome

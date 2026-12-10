@@ -1,14 +1,17 @@
 import { useSyncExternalStore } from 'react'
 import { equipamentos as seedEquip, instalacoes as seedInst } from '../data/mock'
 import { perfilAtivo } from './perfil'
+import { operacoesDoTipo, periodo } from '../data/operacoes'
 
 /*
  * Cadastro editável de equipamentos e instalações (os "elementos"), guardado no navegador.
  *
  * {
  *   id, categoria: 'equipamento' | 'instalacao', tipo, detalhe, andar, local, posicao,
- *   ultimaInspecao, proximaManutencao,   // datas AAAA-MM-DD
- *   periodicidade,                       // meses entre manutenções
+ *   operacoes: [{ id, nome, periodicidade, referencia, ultima, proxima }],
+ *                                        // cada operação tem o próprio ciclo (meses) e datas AAAA-MM-DD
+ *   ultimaInspecao, proximaManutencao,   // derivados das operações: a última feita e a próxima a vencer
+ *   periodicidade,                       // derivado: a periodicidade da próxima operação
  *   responsaveis: ['Carla Menezes'],     // vazio = usa os responsáveis padrão dos alertas
  *   alertas: null | [60, 30, 15, 7],     // dias antes do vencimento; null = usa o padrão
  *   planta: { x, y } | null,             // posição na planta do andar (0 a 1)
@@ -116,10 +119,68 @@ function historicoInicial(e) {
   return h
 }
 
-let elementos = (ler(KEY, null) || inicial()).map((e) => (e.historico ? e : { ...e, historico: historicoInicial(e) }))
+/* ---------- Operações ---------- */
+
+let seq = 0
+const novoIdOp = () => `op-${Date.now().toString(36)}${(seq++).toString(36)}`
+
+const p2 = (n) => String(n).padStart(2, '0')
+function hojeISO() {
+  const d = new Date()
+  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`
+}
+const dataBR = (iso) => (iso ? iso.slice(0, 10).split('-').reverse().join('/') : '')
+
+/** Uma operação nova, pronta para o formulário. Sem `ultima`, fica sem data até ser feita. */
+export function novaOperacao({ nome = '', periodicidade = 12, referencia = '', ultima = '' } = {}) {
+  return { id: novoIdOp(), nome, periodicidade: Number(periodicidade), referencia, ultima, proxima: ultima ? somarMeses(ultima, periodicidade) : '' }
+}
+
+/** Operações sugeridas para um tipo, todas contando a partir da mesma data. */
+export function operacoesSugeridas(tipo, ultima = '') {
+  return operacoesDoTipo(tipo).map((o) => novaOperacao({ ...o, ultima }))
+}
+
+// Data mais recente de um ciclo que já passou (supõe que as verificações curtas seguiram em dia)
+function ultimoCiclo(iso, meses) {
+  const h = hojeISO()
+  let d = iso
+  for (let i = 0; i < 400 && somarMeses(d, meses) <= h; i++) d = somarMeses(d, meses)
+  return d
+}
+
+// Cadastros antigos tinham uma só manutenção: ela vira a operação de periodicidade mais próxima
+// e as demais operações do tipo são criadas a partir da mesma data.
+function operacoesIniciais(e) {
+  const p = Number(e.periodicidade) || 12
+  const ops = operacoesDoTipo(e.tipo, p)
+  const principal = ops.reduce((m, o, i) => (Math.abs(o.periodicidade - p) < Math.abs(ops[m].periodicidade - p) ? i : m), 0)
+  return ops.map((o, i) => {
+    if (!e.ultimaInspecao) return novaOperacao(o)
+    if (i === principal) return { ...novaOperacao({ ...o, ultima: e.ultimaInspecao }), proxima: e.proximaManutencao || somarMeses(e.ultimaInspecao, o.periodicidade) }
+    return novaOperacao({ ...o, ultima: o.periodicidade < p ? ultimoCiclo(e.ultimaInspecao, o.periodicidade) : e.ultimaInspecao })
+  })
+}
+
+/** Garante as operações e recalcula os campos derivados (última feita, próxima a vencer). */
+function normalizar(e) {
+  const operacoes = e.operacoes || operacoesIniciais(e)
+  const prox = operacoes.filter((o) => o.proxima).sort((a, b) => a.proxima.localeCompare(b.proxima))[0]
+  const ultimas = operacoes.map((o) => o.ultima).filter(Boolean).sort()
+  return {
+    ...e,
+    operacoes,
+    proximaManutencao: prox?.proxima || '',
+    ultimaInspecao: ultimas.at(-1) || '',
+    periodicidade: prox?.periodicidade ?? operacoes[0]?.periodicidade ?? e.periodicidade,
+  }
+}
+
+let elementos = (ler(KEY, null) || inicial()).map((e) => normalizar(e.historico ? e : { ...e, historico: historicoInicial(e) }))
 let config = { ...CONFIG_INICIAL, ...ler(KEY_CONFIG, {}) }
 
 function gravar() {
+  elementos = elementos.map(normalizar)
   try {
     localStorage.setItem(KEY, JSON.stringify(elementos))
     localStorage.setItem(KEY_CONFIG, JSON.stringify(config))
@@ -190,11 +251,44 @@ export function diasAte(iso) {
   return Math.round((alvo - hoje) / 86400000)
 }
 
-export function statusDe(el) {
-  const d = diasAte(el.proximaManutencao)
+// Quanto antes do vencimento a operação passa a pedir atenção: 30 dias,
+// ou um quarto do ciclo nas operações curtas (o teste mensal não fica sempre em "atenção")
+const janela = (meses) => Math.min(30, Math.round(Number(meses || 12) * 30 * 0.25))
+
+export function statusOp(op) {
+  if (!op.proxima) return 'ok'
+  const d = diasAte(op.proxima)
   if (d < 0) return 'vencido'
-  if (d <= 30) return 'pendente'
+  if (d <= janela(op.periodicidade)) return 'pendente'
   return 'ok'
+}
+
+const PESO = { ok: 0, pendente: 1, vencido: 2 }
+
+/** O pior estado entre as operações do elemento. */
+export function statusDe(el) {
+  return (el.operacoes || []).reduce((pior, o) => {
+    const st = statusOp(o)
+    return PESO[st] > PESO[pior] ? st : pior
+  }, 'ok')
+}
+
+/** A próxima operação a vencer (ou a primeira, se nenhuma tem data). */
+export function proximaOperacao(el) {
+  const ops = el.operacoes || []
+  return ops.filter((o) => o.proxima).sort((a, b) => a.proxima.localeCompare(b.proxima))[0] || ops[0] || null
+}
+
+/** Fração do ciclo já percorrida (0 logo depois de feita, 1 no vencimento, >1 em atraso). */
+export function progressoCiclo(op) {
+  if (!op.ultima || !op.proxima) return null
+  const ini = new Date(`${op.ultima}T00:00:00`)
+  const fim = new Date(`${op.proxima}T00:00:00`)
+  const total = fim - ini
+  if (total <= 0) return 1
+  const hoje = new Date()
+  hoje.setHours(0, 0, 0, 0)
+  return Math.max(0, (hoje - ini) / total)
 }
 
 export function alertasDe(el) {
@@ -207,24 +301,26 @@ export function responsaveisDe(el) {
 
 const dm = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7)
 
-/** Manutenções vencidas ou que vencem em até 30 dias, mais urgentes primeiro. */
+/** Operações vencidas ou perto de vencer, de todos os elementos, mais urgentes primeiro. */
 export function pendenciasDe(lista) {
   return lista
-    .filter((e) => statusDe(e) !== 'ok')
-    .sort((a, b) => diasAte(a.proximaManutencao) - diasAte(b.proximaManutencao))
-    .map((e) => {
-      const d = diasAte(e.proximaManutencao)
+    .flatMap((e) => (e.operacoes || []).filter((o) => statusOp(o) !== 'ok').map((o) => ({ e, o, d: diasAte(o.proxima) })))
+    .sort((a, b) => a.d - b.d)
+    .map(({ e, o, d }) => {
       const nome = `${e.tipo.toLowerCase()} ${e.id}`
       return {
-        id: e.id,
+        id: `${e.id}:${o.id}`,
+        elemento: e.id,
         nivel: d < 0 ? 'critico' : 'atencao',
-        titulo: d < 0 ? `Manutenção vencida: ${nome}` : `Manutenção de ${nome} ${d === 0 ? 'vence hoje' : `em ${d} ${d === 1 ? 'dia' : 'dias'}`}`,
+        titulo: `${o.nome} de ${nome}: ${d < 0 ? 'fora do prazo' : d === 0 ? 'vence hoje' : `vence em ${d} ${d === 1 ? 'dia' : 'dias'}`}`,
         local: ondeFica(e),
-        prazo: d < 0 ? `Venceu em ${dm(e.proximaManutencao)}` : `Vence em ${dm(e.proximaManutencao)}`,
-        descricao:
-          d < 0
-            ? 'Fora do prazo de manutenção. Providencie a manutenção e registre quando for feita.'
-            : 'Agende a manutenção com a empresa responsável antes do vencimento.',
+        prazo: d < 0 ? `Venceu em ${dm(o.proxima)}` : `Vence em ${dm(o.proxima)}`,
+        descricao: [
+          d < 0 ? 'Fora do prazo. Faça a operação e registre quando for feita.' : 'Agende com a empresa responsável antes do vencimento.',
+          o.referencia && `Referência: ${o.referencia}.`,
+        ]
+          .filter(Boolean)
+          .join(' '),
       }
     })
 }
@@ -256,7 +352,10 @@ export function salvarElemento(el, idAntigo = el.id, { registrar = false } = {})
       if (e.id !== idAntigo) return e
       const novo = { ...e, ...el }
       if (!registrar) return novo
-      return comEvento(novo, evento('edicao', idAntigo !== el.id ? `Cadastro alterado. Código trocado de ${idAntigo} para ${el.id}.` : 'Cadastro alterado.'))
+      const partes = ['Cadastro alterado.']
+      if (idAntigo !== el.id) partes.push(`Código trocado de ${idAntigo} para ${el.id}.`)
+      partes.push(...mudancasOperacoes(e.operacoes, novo.operacoes))
+      return comEvento(novo, evento('edicao', partes.join(' ')))
     })
   } else {
     elementos = [...elementos, { ...el, historico: [evento('cadastro', 'Cadastrado no sistema.')] }]
@@ -280,16 +379,54 @@ export function posicionar(id, planta) {
   gravar()
 }
 
-/** Marca a manutenção como feita hoje e agenda a próxima pela periodicidade. */
-export function registrarManutencao(id, data) {
-  elementos = elementos.map((e) =>
-    e.id === id
-      ? comEvento(
-          { ...e, ultimaInspecao: data, proximaManutencao: somarMeses(data, e.periodicidade) },
-          evento('manutencao', `Manutenção periódica realizada. Próxima em ${somarMeses(data, e.periodicidade).split('-').reverse().join('/')}.`),
-        )
-      : e,
-  )
+/** Texto das mudanças nas operações, para o histórico do elemento. */
+function mudancasOperacoes(antes = [], depois = []) {
+  const txt = []
+  for (const o of depois) {
+    const a = antes.find((x) => x.id === o.id)
+    if (!a) {
+      txt.push(`Operação nova: ${o.nome}, ${periodo(o.periodicidade)}.`)
+      continue
+    }
+    const m = []
+    if (a.nome !== o.nome) m.push(`passou a se chamar ${o.nome}`)
+    if (Number(a.periodicidade) !== Number(o.periodicidade)) m.push(`de ${periodo(a.periodicidade)} para ${periodo(o.periodicidade)}`)
+    if ((a.referencia || '') !== (o.referencia || '')) m.push(o.referencia ? `referência ${o.referencia}` : 'sem referência')
+    if ((a.ultima || '') !== (o.ultima || '')) m.push(`última feita em ${dataBR(o.ultima) || 'data apagada'}`)
+    if (m.length) txt.push(`${a.nome}: ${m.join(', ')}.`)
+  }
+  for (const a of antes) if (!depois.some((o) => o.id === a.id)) txt.push(`Operação removida: ${a.nome}.`)
+  return txt
+}
+
+/**
+ * Registra uma operação feita em vários elementos de uma vez (um RS 4 ou RS 5 com um só relatório).
+ * A operação é achada pelo nome em cada elemento; quando existe, a próxima data é recalculada.
+ * Cada elemento guarda no histórico o código do registro e os outros itens do mesmo relatório,
+ * e o relatório em si fica só no registro.
+ */
+export function registrarOperacao(ids, nomeOp, data, { registro, relatorio, resultados = {} } = {}) {
+  const alvo = String(nomeOp || '').trim().toLowerCase()
+  elementos = elementos.map((e) => {
+    if (!ids.includes(e.id)) return e
+    const op = e.operacoes.find((o) => o.nome.toLowerCase() === alvo)
+    const proxima = op ? somarMeses(data, op.periodicidade) : ''
+    const resultado = resultados[e.id]
+    const texto = [
+      `${nomeOp || 'Manutenção'} feita em ${dataBR(data)}.`,
+      resultado && `Resultado: ${resultado.toLowerCase()}.`,
+      op && `Próxima em ${dataBR(proxima)}.`,
+    ]
+      .filter(Boolean)
+      .join(' ')
+    return comEvento(op ? { ...e, operacoes: e.operacoes.map((o) => (o === op ? { ...o, ultima: data, proxima } : o)) } : e, {
+      ...evento('manutencao', texto),
+      registro,
+      relatorio,
+      resultado,
+      junto: ids.filter((x) => x !== e.id),
+    })
+  })
   gravar()
 }
 
@@ -319,11 +456,11 @@ export function posicionarPorCodigos(andar, marcadores) {
 }
 
 /** Cadastra vários de uma vez (importação do quantitativo); se o código existe, atualiza. */
-export function salvarVarios(lista) {
+export function salvarVarios(lista, origem = 'do quantitativo') {
   const porId = Object.fromEntries(lista.map((e) => [e.id, e]))
   elementos = [
-    ...elementos.map((e) => (porId[e.id] ? comEvento({ ...e, ...porId[e.id] }, evento('edicao', 'Atualizado pela importação do quantitativo.')) : e)),
-    ...lista.filter((e) => !elementos.some((x) => x.id === e.id)).map((e) => ({ ...e, historico: [evento('cadastro', 'Cadastrado pela importação do quantitativo.')] })),
+    ...elementos.map((e) => (porId[e.id] ? comEvento({ ...e, ...porId[e.id] }, evento('edicao', `Atualizado pela importação ${origem}.`)) : e)),
+    ...lista.filter((e) => !elementos.some((x) => x.id === e.id)).map((e) => ({ ...e, historico: [evento('cadastro', `Cadastrado pela importação ${origem}.`)] })),
   ]
   gravar()
 }
@@ -331,6 +468,32 @@ export function salvarVarios(lista) {
 export function salvarConfigAlertas(novo) {
   config = { ...config, ...novo }
   gravar()
+}
+
+/**
+ * Equipamentos e sistemas lidos do MAP. `substituir` (primeiro acesso) troca o cadastro todo e
+ * devolve o mapa código antigo → novo do mesmo tipo, para os registros existentes continuarem
+ * ligados; sem ele, os itens entram junto com os que já existem.
+ */
+export function importarElementos(novos, { substituir = false } = {}) {
+  const ev = (texto) => [evento('cadastro', texto)]
+  const prontos = novos.map((e) => ({ ...e, historico: ev('Cadastrado pela importação do MAP.') }))
+  const mapa = {}
+  if (substituir) {
+    const usados = {}
+    for (const e of elementos) {
+      const mesmos = prontos.filter((n) => n.tipo === e.tipo)
+      const fonte = mesmos.length ? mesmos : prontos.filter((n) => n.categoria === e.categoria)
+      if (!fonte.length) continue
+      const k = (usados[e.tipo] = (usados[e.tipo] ?? -1) + 1)
+      mapa[e.id] = fonte[k % fonte.length].id
+    }
+    elementos = prontos
+  } else {
+    elementos = [...elementos, ...prontos]
+  }
+  gravar()
+  return mapa
 }
 
 /**

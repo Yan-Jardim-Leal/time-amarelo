@@ -1,8 +1,13 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, FileSearch, FileText, Phone, Plus, ShieldCheck, Trash2, Users } from 'lucide-react'
+import { Building2, Check, FileSearch, FileText, Phone, Plus, ShieldCheck, Trash2, Users, Wrench } from 'lucide-react'
 import { lerMAP, MEDIDAS, UTILIZACOES } from '../lib/map'
 import { salvarMAP } from '../lib/map-store'
+import { elementosDoMAP } from '../lib/map-equipamentos'
+import { importarElementos, salvarVarios } from '../lib/elementos-store'
+import { remapearItens } from '../lib/registros-store'
+import { limparLogAlertas } from '../lib/alertas'
+import { corDoTipo } from '../lib/cores'
 import { rotuloRS } from '../data/registros'
 
 /*
@@ -10,7 +15,14 @@ import { rotuloRS } from '../data/registros'
  * a pessoa corrigir antes de salvar. Usado no primeiro acesso e na tela Empresa.
  */
 
-const ETAPAS = ['Lendo o texto do PDF', 'Identificando o edifício e o enquadramento', 'Encontrando a organização da segurança', 'Listando contactos e medidas']
+const ETAPAS = [
+  'Lendo o texto do PDF',
+  'Identificando o edifício e o enquadramento',
+  'Encontrando a organização da segurança',
+  'Lendo as tabelas de equipamento técnico',
+  'Listando sistemas, contactos e medidas',
+]
+const PLURAL = { Extintor: 'extintores', 'Boca-de-incêndio': 'bocas-de-incêndio' }
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
 const CATEGORIAS = ['1.ª', '2.ª', '3.ª', '4.ª']
 const PERIODOS = [
@@ -26,6 +38,8 @@ function paraValores(d) {
     arquivo: d.arquivo,
     paginas: d.paginas,
     estabelecimento: v('estabelecimento'),
+    tipoEstabelecimento: v('tipoEstabelecimento'),
+    horario: v('horario'),
     entidade: v('entidade'),
     morada: v('morada'),
     nif: v('nif'),
@@ -42,10 +56,17 @@ function paraValores(d) {
     medidas: d.medidas,
     contactos: d.contactos.map(({ nome, telefone }) => ({ nome, telefone })),
     equipa: d.equipa.map(({ funcao, nome }) => ({ funcao, nome })),
+    edificios: d.edificios || [],
+    equipamentos: d.equipamentos || [],
+    ultimaManutencao: '',
   }
 }
 
-export default function ImportarMAP({ onConcluido, compacto = false }) {
+/**
+ * `substituir`: no primeiro acesso, os equipamentos do MAP trocam o edifício de exemplo.
+ * Fora dele (tela Empresa), entram junto com o cadastro que já existe.
+ */
+export default function ImportarMAP({ onConcluido, compacto = false, substituir = false }) {
   const input = useRef(null)
   const [estado, setEstado] = useState('escolher') // escolher | lendo | revisao
   const [etapa, setEtapa] = useState(0)
@@ -81,9 +102,29 @@ export default function ImportarMAP({ onConcluido, compacto = false }) {
   const mudar = (k, valor) => setV((s) => ({ ...s, [k]: valor }))
   const origem = (k) => lido?.[k]?.origem
 
+  const incluidos = v?.equipamentos.filter((g) => g.incluir) || []
+  const totalItens = incluidos.reduce((n, g) => n + (g.categoria === 'equipamento' ? Number(g.quantidade) || 0 : 1), 0)
+
+  function mudarGrupo(chave, campo, valor) {
+    setV((s) => ({ ...s, equipamentos: s.equipamentos.map((g) => (g.chave === chave ? { ...g, [campo]: valor } : g)) }))
+  }
+
   function salvar() {
-    salvarMAP(v)
-    onConcluido?.(v)
+    const { equipamentos, ultimaManutencao, ...dadosMAP } = v
+    const grupos = equipamentos.map((g) => ({ ...g, quantidade: Math.max(0, Number(g.quantidade) || 0) }))
+    const novos = elementosDoMAP(grupos, { ultimaManutencao })
+    if (novos.length && substituir) {
+      remapearItens(importarElementos(novos, { substituir: true }))
+      limparLogAlertas()
+    } else if (novos.length) {
+      // Fora do primeiro acesso: o mesmo código atualiza o item (reenviar o MAP não duplica nada)
+      salvarVarios(
+        novos.map(({ ultimaInspecao, periodicidade, ...e }) => (ultimaManutencao ? { ...e, ultimaInspecao, periodicidade } : e)),
+        'do MAP',
+      )
+    }
+    salvarMAP({ ...dadosMAP, sistemas: incluidos.map((g) => ({ edificio: g.edificio, nome: g.nome, tipo: g.tipo, quantidade: g.quantidade })) })
+    onConcluido?.(v, { criados: novos.length })
   }
 
   return (
@@ -99,7 +140,7 @@ export default function ImportarMAP({ onConcluido, compacto = false }) {
               </span>
               <span>
                 <strong>Importar MAP (PDF)</strong>
-                <span>Medidas de Autoproteção: enquadramento, equipa de segurança, contactos e simulacros</span>
+                <span>Medidas de Autoproteção ou plano de emergência: edifícios, sistemas, equipamentos, contactos e simulacros</span>
               </span>
             </motion.button>
             {erro && <p className="form-error">{erro}</p>}
@@ -132,8 +173,8 @@ export default function ImportarMAP({ onConcluido, compacto = false }) {
             <div className="map-resumo">
               <strong>{v.arquivo}</strong>
               <span>
-                {v.paginas} {v.paginas === 1 ? 'página' : 'páginas'}. Encontrei {lido.resumo.campos} dados, {lido.resumo.contactos} contactos, {lido.resumo.equipa} pessoas da equipa e{' '}
-                {lido.resumo.medidas} medidas. Confira e corrija antes de salvar.
+                {v.paginas} {v.paginas === 1 ? 'página' : 'páginas'}. Encontrei {lido.resumo.campos} dados, {lido.resumo.equipamentos} equipamentos e {lido.resumo.sistemas}{' '}
+                {lido.resumo.sistemas === 1 ? 'sistema' : 'sistemas'}, {lido.resumo.contactos} contactos e {lido.resumo.medidas} medidas. Confira e corrija antes de salvar.
               </span>
               {erro && <span className="form-error">{erro}</span>}
             </div>
@@ -141,10 +182,81 @@ export default function ImportarMAP({ onConcluido, compacto = false }) {
             <section className="panel">
               <h3 className="section-title">Identificação</h3>
               <Campo rotulo="Estabelecimento" valor={v.estabelecimento} onChange={(x) => mudar('estabelecimento', x)} origem={origem('estabelecimento')} />
+              <Campo rotulo="Tipo de estabelecimento" valor={v.tipoEstabelecimento} onChange={(x) => mudar('tipoEstabelecimento', x)} origem={origem('tipoEstabelecimento')} />
               <Campo rotulo="Entidade exploradora" valor={v.entidade} onChange={(x) => mudar('entidade', x)} origem={origem('entidade')} />
               <Campo rotulo="Morada" valor={v.morada} onChange={(x) => mudar('morada', x)} origem={origem('morada')} />
               <Campo rotulo="NIF / NIPC" valor={v.nif} onChange={(x) => mudar('nif', x)} origem={origem('nif')} />
+              <Campo rotulo="Horário de funcionamento" valor={v.horario} onChange={(x) => mudar('horario', x)} origem={origem('horario')} />
+              {v.edificios.length > 0 && (
+                <>
+                  <span className="field-label">
+                    <Building2 size={14} /> Edifícios e blocos
+                  </span>
+                  <div className="chips">
+                    {v.edificios.map((e) => (
+                      <span key={e.nome} className="chip chip-static">
+                        {e.nome}
+                        {e.pisos ? <span className="chip-n">{e.pisos} pisos</span> : null}
+                      </span>
+                    ))}
+                  </div>
+                </>
+              )}
             </section>
+
+            {v.equipamentos.length > 0 && (
+              <section className="panel">
+                <h3 className="section-title">
+                  <Wrench size={14} /> Sistemas e equipamentos
+                </h3>
+                <p className="panel-muted">Lidos das tabelas de equipamento técnico e dos meios de segurança descritos. Desmarque o que não quer cadastrar e corrija as quantidades.</p>
+                {[...new Set(v.equipamentos.map((g) => g.edificio))].map((edificio) => (
+                  <div key={edificio} className="map-edificio">
+                    <span className="field-label">{edificio}</span>
+                    <ul className="map-sistemas">
+                      {v.equipamentos
+                        .filter((g) => g.edificio === edificio)
+                        .map((g) => (
+                          <li key={g.chave} className={g.incluir ? 'map-sis' : 'map-sis map-sis-off'}>
+                            <label className="map-sis-check">
+                              <input type="checkbox" checked={g.incluir} onChange={(e) => mudarGrupo(g.chave, 'incluir', e.target.checked)} />
+                              <span className="pin-dot pin-dot-static" style={{ '--cor': corDoTipo(g.tipo) }} aria-hidden />
+                              <span className="map-sis-txt">
+                                <strong>{g.categoria === 'equipamento' ? `${g.quantidade} ${Number(g.quantidade) === 1 ? g.nome.toLowerCase() : PLURAL[g.tipo] || g.nome.toLowerCase()}` : g.nome}</strong>
+                                <span>
+                                  {g.categoria === 'equipamento' && g.locais.length > 1
+                                    ? g.locais.map((l) => `${l.local} (${l.n})`).join(', ')
+                                    : /^vários locais/i.test(g.locais[0]?.local || '')
+                                      ? g.detalhe
+                                      : g.locais[0]?.local}
+                                </span>
+                                <span className="map-origem">{g.origem}</span>
+                              </span>
+                            </label>
+                            {g.categoria === 'equipamento' && (
+                              <input
+                                className="input input-sm map-sis-n"
+                                type="number"
+                                min="0"
+                                inputMode="numeric"
+                                aria-label={`Quantidade de ${g.nome.toLowerCase()} em ${edificio}`}
+                                value={g.quantidade}
+                                onChange={(e) => mudarGrupo(g.chave, 'quantidade', e.target.value)}
+                              />
+                            )}
+                          </li>
+                        ))}
+                    </ul>
+                  </div>
+                ))}
+                <Campo rotulo="Última manutenção geral (opcional)" valor={v.ultimaManutencao} onChange={(x) => mudar('ultimaManutencao', x)} tipo="date" placeholder="" />
+                <p className="panel-muted">Com a data, cada operação já começa a contar o prazo. Sem ela, os itens ficam sem data até a primeira manutenção ser registrada.</p>
+                <p className="map-total">
+                  <strong>{totalItens}</strong> {totalItens === 1 ? 'item entra' : 'itens entram'} no cadastro
+                  {substituir ? ', no lugar do edifício de exemplo.' : '. Os que já existem com o mesmo código são atualizados.'}
+                </p>
+              </section>
+            )}
 
             <section className="panel">
               <h3 className="section-title">Enquadramento</h3>
@@ -167,6 +279,7 @@ export default function ImportarMAP({ onConcluido, compacto = false }) {
                 })}
               </div>
               {v.utilizacoes.length > 0 && <p className="panel-muted">{v.utilizacoes.map((u) => `UT ${u}: ${UTILIZACOES[u]}`).join('. ')}.</p>}
+              {lido.utilizacoesOrigem && <p className="map-origem">{lido.utilizacoesOrigem}</p>}
               <span className="field-label">Categoria de risco</span>
               <div className="chips">
                 {CATEGORIAS.map((c) => (
@@ -249,7 +362,7 @@ export default function ImportarMAP({ onConcluido, compacto = false }) {
             </section>
 
             <motion.button type="button" className="btn btn-primary" whileTap={{ scale: 0.97 }} onClick={salvar}>
-              <Check size={18} /> Salvar dados do MAP
+              <Check size={18} /> {totalItens ? `Salvar MAP e cadastrar ${totalItens} itens` : 'Salvar dados do MAP'}
             </motion.button>
             <button type="button" className="link-btn" onClick={() => input.current.click()}>
               Escolher outro PDF
@@ -261,12 +374,12 @@ export default function ImportarMAP({ onConcluido, compacto = false }) {
   )
 }
 
-function Campo({ rotulo, valor, onChange, origem, tipo = 'text' }) {
+function Campo({ rotulo, valor, onChange, origem, tipo = 'text', placeholder = 'Não encontrado no PDF' }) {
   return (
     <div className="field">
       <label>
         {rotulo}
-        <input className={valor ? 'input' : 'input map-vazio'} type={tipo} value={valor} placeholder="Não encontrado no PDF" onChange={(e) => onChange(e.target.value)} />
+        <input className={valor ? 'input' : 'input map-vazio'} type={tipo} value={valor} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
       </label>
       {origem && <span className="map-origem">Encontrado: “{origem}”</span>}
     </div>

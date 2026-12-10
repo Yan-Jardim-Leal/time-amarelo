@@ -218,8 +218,8 @@ export default function Exportar() {
           <div className="fmt-grid" role="radiogroup" aria-label="Formato">
             {[
               ['xlsx', 'Planilha XLSX', 'Uma aba por RS, com filtros nas colunas', FileSpreadsheet],
-              ['pdf', 'Relatório PDF', 'Relatório formal com uma tabela por RS e as rubricas', FileText],
-              ['docs', 'Documentos dos registros (ZIP)', 'Um PDF completo por registro, com rubricas, fotos e espaços de assinatura, mais a planilha', FileArchive],
+              ['pdf', 'Relatório PDF', 'Relatório formal com uma tabela por RS, as rubricas e o anexo com as fotos de cada registro', FileText],
+              ['docs', 'Documentos dos registros (ZIP)', 'Um PDF completo por registro, com rubricas, fotos e espaços de assinatura, os anexos originais e a planilha', FileArchive],
             ].map(([id, nome, desc2, Icone]) => (
               <motion.button
                 key={id}

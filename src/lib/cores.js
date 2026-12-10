@@ -10,6 +10,10 @@ const CORES = {
   'Acionador manual': '#e06a00',
   Compartimentação: '#6b4e2e',
   Sinalização: '#138a4b',
+  'Boca-de-incêndio': '#1f6fb2',
+  Alarme: '#7a4fb5',
+  Gás: '#0f766e',
+  Água: '#0369a1',
 }
 const EXTRA = ['#0f766e', '#be185d', '#4d7c0f', '#9a3412', '#475569']
 

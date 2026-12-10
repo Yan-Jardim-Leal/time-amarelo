@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ChevronRight, PenLine, Repeat2 } from 'lucide-react'
 import TopBar from '../components/TopBar'
+import SairDaConta from '../components/SairDaConta'
+import { PERMISSOES, cargoDe, useCargos } from '../lib/cargos'
 import { useToast } from '../components/Toast'
 import { useNav } from '../lib/navigation'
 import { trocarPerfil, usePerfil } from '../lib/perfil'
@@ -16,6 +18,7 @@ export default function Perfil({ nome }) {
   const eu = usePerfil()
   const pessoa = perfis.find((p) => p.nome === (nome || eu.nome)) || eu
   const ehEu = pessoa.nome === eu.nome
+  const cargo = cargoDe(pessoa.nome, useCargos())
   const todos = useRegistros()
   const pendentes = paraAssinar(todos, pessoa.nome)
   const assinados = assinadosPor(todos, pessoa.nome)
@@ -34,9 +37,14 @@ export default function Perfil({ nome }) {
           <div>
             <h2 className="display perfil-name">{pessoa.nome}</h2>
             <p className="panel-muted">{pessoa.papel}</p>
+            <span className={cargo.id === 'consultor' ? 'cargo-tag cargo-tag-consultor' : 'cargo-tag'}>{cargo.nome}</span>
             {ehEu && <span className="you-tag">perfil em uso</span>}
           </div>
         </header>
+
+        <p className="panel-muted perfil-pode">
+          {cargo.resumo} Pode: {cargo.pode.map((k) => PERMISSOES[k].toLowerCase()).join('; ')}.
+        </p>
 
         {!ehEu && (
           <button
@@ -138,6 +146,13 @@ export default function Perfil({ nome }) {
                   </button>
                 ))}
             </div>
+          </section>
+        )}
+
+        {ehEu && (
+          <section className="perfil-conta">
+            <h3 className="section-title">Conta</h3>
+            <SairDaConta />
           </section>
         )}
       </div>

@@ -43,6 +43,7 @@ export function useFoto(id) {
   useEffect(() => {
     let u
     let vivo = true
+    if (!id) return
     lerArquivo(id)
       .then((blob) => {
         if (vivo && blob) {

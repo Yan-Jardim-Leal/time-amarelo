@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ChevronRight, ClipboardPen, FileDown } from 'lucide-react'
+import { ChevronRight, ClipboardPen, FileDown, Trash2 } from 'lucide-react'
 import TopBar from '../components/TopBar'
 import Fluxo from '../components/Fluxo'
 import Movimentacoes from '../components/Movimentacoes'
 import Prazo from '../components/Prazo'
 import { useNav } from '../lib/navigation'
-import { etapaAtual, etapasDe, finalizado, resumoItens, useRegistros } from '../lib/registros-store'
+import { etapaAtual, etapasDe, finalizado, resumoItens, useLixeira, useRegistros } from '../lib/registros-store'
+import { usePermissoes } from '../lib/cargos'
+import SoConsulta from '../components/SoConsulta'
 import { haQuanto } from '../lib/formatar'
 import { RS, rotuloRS, termos } from '../data/registros'
 
@@ -15,6 +17,8 @@ export default function Registros({ aba: abaInicial = 'pendentes' }) {
   const todos = useRegistros()
   const [aba, setAba] = useState(abaInicial)
   const [etiqueta, setEtiqueta] = useState('')
+  const { pode } = usePermissoes()
+  const naLixeira = useLixeira().length
 
   const pendentes = todos.filter((r) => !finalizado(r))
   const finalizados = todos.filter(finalizado)
@@ -40,12 +44,26 @@ export default function Registros({ aba: abaInicial = 'pendentes' }) {
             <button type="button" className="icon-btn" aria-label="Exportar registros" onClick={() => nav.push('exportar')}>
               <FileDown size={22} />
             </button>
-            <button type="button" className="icon-btn" aria-label="Novo registro" onClick={() => nav.push('registro', {}, 'modal')}>
-              <ClipboardPen size={22} />
-            </button>
+            {pode('excluir') && (
+              <button type="button" className="icon-btn icon-btn-badge" aria-label={`Lixeira, ${naLixeira} ${naLixeira === 1 ? 'registro' : 'registros'}`} onClick={() => nav.push('lixeira')}>
+                <Trash2 size={21} />
+                {naLixeira > 0 && <span className="badge">{naLixeira}</span>}
+              </button>
+            )}
+            {pode('registrar') && (
+              <button type="button" className="icon-btn" aria-label="Novo registro" onClick={() => nav.push('registro', {}, 'modal')}>
+                <ClipboardPen size={22} />
+              </button>
+            )}
           </div>
         }
       />
+
+      {!pode('registrar') && (
+        <div className="reg-aviso">
+          <SoConsulta />
+        </div>
+      )}
 
       <div className="segmented segmented-3" role="tablist">
         {[
@@ -138,9 +156,11 @@ export default function Registros({ aba: abaInicial = 'pendentes' }) {
       {aba !== 'historico' && lista.length === 0 && (
         <div className="reg-empty">
           <p>{aba === 'pendentes' ? 'Nenhum registro pendente.' : 'Nenhum registro finalizado ainda.'}</p>
-          <button type="button" className="btn btn-primary" onClick={() => nav.push('registro', {}, 'modal')}>
-            Novo registro
-          </button>
+          {pode('registrar') && (
+            <button type="button" className="btn btn-primary" onClick={() => nav.push('registro', {}, 'modal')}>
+              Novo registro
+            </button>
+          )}
         </div>
       )}
     </div>
