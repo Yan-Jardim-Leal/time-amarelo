@@ -2,6 +2,7 @@
 
 const KEY_SESSAO = 'sa:sessao'
 const KEY_TUTORIAL = 'sa:tutorial-visto'
+const KEY_EDIFICIO = 'sa:edificio-configurado'
 
 function ler(key) {
   try {
@@ -27,4 +28,7 @@ export const storage = {
   tutorialVisto: () => ler(KEY_TUTORIAL) === '1',
   marcarTutorial: () => gravar(KEY_TUTORIAL, '1'),
   resetarTutorial: () => gravar(KEY_TUTORIAL, null),
+  edificioConfigurado: () => ler(KEY_EDIFICIO) === '1',
+  marcarEdificio: () => gravar(KEY_EDIFICIO, '1'),
+  resetarEdificio: () => gravar(KEY_EDIFICIO, null),
 }

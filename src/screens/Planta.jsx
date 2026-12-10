@@ -95,7 +95,7 @@ export default function Planta({ andar: andarInicial, colocar, foco }) {
         <div className="planta-wrap">
           <div className="planta-view">
             <motion.div
-              className={colocando ? 'planta-canvas placing-on' : 'planta-canvas'}
+              className={`planta-canvas${colocando ? ' placing-on' : ''}${naPlanta.length > 40 ? ` planta-cheia zoom-${zoom}` : ''}`}
               animate={{ width: `${ZOOMS[zoom] * 100}%` }}
               transition={{ type: 'spring', stiffness: 260, damping: 32 }}
               style={{ aspectRatio: `${planta.largura} / ${planta.altura}` }}

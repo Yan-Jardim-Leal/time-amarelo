@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { BookOpen, ChevronRight, LogOut, ShieldCheck } from 'lucide-react'
+import { BookOpen, Building2, ChevronRight, LogOut, ShieldCheck } from 'lucide-react'
 import TopBar from '../components/TopBar'
 import { useApp } from '../lib/app-context'
 import { empresa, formatarData, iniciais } from '../data/mock'
@@ -92,6 +92,9 @@ export default function Company() {
             onClick={app.reverTutorial}
           >
             <BookOpen size={20} /> Ver o tutorial de novo
+          </motion.button>
+          <motion.button type="button" className="btn btn-ghost" whileTap={{ scale: 0.97 }} onClick={app.montarEdificio}>
+            <Building2 size={20} /> Montar o edifício a partir do projeto
           </motion.button>
           <motion.button
             type="button"
