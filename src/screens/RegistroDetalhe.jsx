@@ -19,7 +19,7 @@ import {
 } from '../lib/registros-store'
 import { usePerfil } from '../lib/perfil'
 import { exportarPDF, imprimir } from '../lib/pdf'
-import { dataBR, dataHoraBR, valorCampo } from '../lib/formatar'
+import { dataBR, dataHoraBR, linhasCampo } from '../lib/formatar'
 import { acharItem, iniciais, ondeFica, perfis, primeiroNome } from '../data/mock'
 import { RS, camposFaltando, rotuloRS, termos, valoresIniciais } from '../data/registros'
 
@@ -181,7 +181,7 @@ function DocumentoBotoes({ reg, compacto = false }) {
 function EtapaForm({ reg, etapa }) {
   const toast = useToast()
   const campos = [...etapa.campos, OBS, { ...ANEXOS, rotulo: etapa.dicaAnexos ? 'Anexos (cópia do relatório)' : 'Anexos' }]
-  const [valores, setValores] = useState(() => valoresIniciais(etapa.campos))
+  const [valores, setValores] = useState(() => valoresIniciais(etapa.campos, reg.relato.valores))
   const [erros, setErros] = useState([])
   const [scope, animate] = useAnimate()
 
@@ -203,6 +203,7 @@ function EtapaForm({ reg, etapa }) {
       <p className="etapa-label">Agora: {etapa.nome.toLowerCase()}</p>
       <h3 className="display etapa-title">{etapa.pergunta}</h3>
       {etapa.dicaAnexos && <p className="quiz-sub">{etapa.dicaAnexos}</p>}
+      {etapa.nota && <p className="etapa-nota">{etapa.nota}</p>}
       <div className="rs-fields">
         {campos.map((c) => (
           <FormField
@@ -411,7 +412,7 @@ function EtapaAssinatura({ reg, etapa }) {
 /* ---------- Cartão do histórico ---------- */
 
 function Historico({ nome, campos = [], dados, extra, assinantes, termo }) {
-  const linhas = campos.map((c) => [c.rotulo, valorCampo(c, dados.valores?.[c.k])]).filter(([, v]) => v)
+  const linhas = campos.flatMap((c) => linhasCampo(c, dados.valores?.[c.k]))
   return (
     <article className="hist-card">
       <header>

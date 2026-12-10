@@ -72,6 +72,14 @@ export default function FormField({ campo, value, onChange, erro, idBase }) {
     )
   }
 
+  if (campo.tipo === 'secao') {
+    return <h4 className="form-secao">{campo.rotulo}</h4>
+  }
+
+  if (campo.tipo === 'checklist') {
+    return <Checklist campo={campo} value={value || {}} onChange={onChange} />
+  }
+
   if (campo.tipo === 'signature') {
     return (
       <div className="field">
@@ -98,6 +106,14 @@ export default function FormField({ campo, value, onChange, erro, idBase }) {
   if (campo.tipo === 'textarea') controle = <textarea {...comum} rows={3} />
   else if (campo.tipo === 'date') controle = <input {...comum} type="date" />
   else if (campo.tipo === 'datetime') controle = <input {...comum} type="datetime-local" />
+  else if (campo.tipo === 'time') controle = <input {...comum} type="time" />
+  else if (campo.tipo === 'minutos')
+    controle = (
+      <div className="unit">
+        <input {...comum} type="number" min="0" inputMode="numeric" placeholder="0" />
+        <span aria-hidden>min</span>
+      </div>
+    )
   else if (campo.tipo === 'number') controle = <input {...comum} type="number" min="0" inputMode="numeric" />
   else if (campo.tipo === 'money')
     controle = (
@@ -123,6 +139,61 @@ export default function FormField({ campo, value, onChange, erro, idBase }) {
       <label htmlFor={id}>{rotulo}</label>
       {controle}
     </div>
+  )
+}
+
+const RESPOSTAS = [
+  ['sim', 'Sim'],
+  ['nao', 'Não'],
+  ['na', 'N/A'],
+]
+
+// Perguntas de sim ou não; quando a resposta é "não", abre espaço para dizer o que aconteceu
+function Checklist({ campo, value, onChange }) {
+  const respondidas = campo.perguntas.filter((q) => value[q]?.r).length
+  return (
+    <fieldset className="field checklist">
+      <legend className="field-label">
+        {campo.rotulo} <span className="req">{respondidas} de {campo.perguntas.length}</span>
+      </legend>
+      {campo.perguntas.map((q) => {
+        const v = value[q] || {}
+        return (
+          <div key={q} className="check-q">
+            <p>{q}</p>
+            <div className="check-opts" role="radiogroup" aria-label={q}>
+              {RESPOSTAS.map(([id, nome]) => (
+                <motion.button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={v.r === id}
+                  className={`check-opt check-${id}${v.r === id ? ' on' : ''}`}
+                  whileTap={{ scale: 0.92 }}
+                  onClick={() => onChange({ ...value, [q]: { ...v, r: v.r === id ? undefined : id } })}
+                >
+                  {nome}
+                </motion.button>
+              ))}
+            </div>
+            <AnimatePresence initial={false}>
+              {v.r === 'nao' && (
+                <motion.input
+                  className="input check-obs"
+                  placeholder="O que aconteceu?"
+                  aria-label={`${q} O que aconteceu?`}
+                  value={v.obs || ''}
+                  onChange={(e) => onChange({ ...value, [q]: { ...v, obs: e.target.value } })}
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                />
+              )}
+            </AnimatePresence>
+          </div>
+        )
+      })}
+    </fieldset>
   )
 }
 

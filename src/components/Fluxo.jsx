@@ -11,7 +11,11 @@ export default function Fluxo({ etapas, atual, compacto = false }) {
   const pos = atual < 0 ? 0 : atual + 1
   const progresso = atual < 0 ? 0 : pos / (passos.length - 1)
 
-  return (
+  // Com muitas etapas (RS 10) os nomes não cabem embaixo de cada ponto
+  const longo = !compacto && passos.length > 6
+  const legenda = atual < 0 ? '' : pos >= passos.length - 1 ? 'Finalizado' : `Etapa ${pos} de ${passos.length - 2}: ${passos[pos].nome}`
+
+  const linha = (
     <ol className={compacto ? 'fluxo fluxo-compacto' : 'fluxo'} aria-label="Etapas do registro">
       <span className="fluxo-trilho" aria-hidden>
         <motion.span
@@ -38,10 +42,19 @@ export default function Fluxo({ etapas, atual, compacto = false }) {
             >
               {feito && <Check size={compacto ? 10 : 13} strokeWidth={3.5} />}
             </motion.span>
-            {!compacto && <span className="fluxo-nome">{p.nome}</span>}
+            {!compacto && !longo && <span className="fluxo-nome">{p.nome}</span>}
+            {longo && <span className="sr-only">{p.nome}</span>}
           </li>
         )
       })}
     </ol>
+  )
+
+  if (!longo) return linha
+  return (
+    <div className="fluxo-wrap">
+      {linha}
+      <p className="fluxo-legenda">{atual < 0 ? passos.slice(1, -1).map((p) => p.nome).join(', ') : legenda}</p>
+    </div>
   )
 }

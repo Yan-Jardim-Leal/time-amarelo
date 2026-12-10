@@ -19,7 +19,7 @@ import { perfilAtivo } from './perfil'
  * ou quando um documento assinado à mão no papel é anexado.
  */
 
-const KEY = 'sa:registros-v3'
+const KEY = 'sa:registros-v4'
 const ouvintes = new Set()
 
 const DIA = 24 * 60 * 60 * 1000
@@ -80,8 +80,18 @@ function exemplos() {
         custos: etapa({ custo: '0' }, 19),
         assinatura: { ...etapa({}, 18), modo: 'digital' },
       },
-      atual: 3,
+      atual: RS.RS10.etapas.length,
       assinantes: [assinante(1, 19, { modo: 'presencial', imagem: '', em: atras(18) })],
+    },
+    {
+      ...base,
+      codigo: 'RS10-0431',
+      rs: 'RS10',
+      criadoEm: atras(2),
+      itens: [],
+      relato: { valores: { exercicio: 'Simulacro de incêndio no refeitório', data: atras(-6).slice(0, 10), local: 'Refeitório, 2º andar' }, obs: 'Turno B inteiro participa.', anexos: [] },
+      etapas: {},
+      atual: 0,
     },
   ]
 }

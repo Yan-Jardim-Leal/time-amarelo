@@ -2496,3 +2496,100 @@ button.protocolo {
   width: 100%;
   text-align: left;
 }
+
+/* ================= RS 10: simulacro ================= */
+
+.form-secao {
+  margin: 8px 0 -8px;
+  font-size: var(--t-md);
+  font-weight: 700;
+}
+
+.unit {
+  position: relative;
+}
+
+.unit span {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.unit .input {
+  padding-right: 56px;
+}
+
+.checklist {
+  display: grid;
+  gap: 4px;
+}
+
+.check-q {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--linha);
+}
+
+.check-q p {
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+
+.check-opts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.check-opt {
+  min-height: 40px;
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 2px var(--linha);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.check-sim.on {
+  background: var(--rota);
+  color: #fff;
+  box-shadow: none;
+}
+
+.check-nao.on {
+  background: var(--extintor);
+  color: #fff;
+  box-shadow: none;
+}
+
+.check-na.on {
+  background: var(--grafite);
+  color: var(--papel);
+  box-shadow: none;
+}
+
+.check-obs {
+  min-height: 46px;
+  overflow: hidden;
+}
+
+.etapa-nota {
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--atencao-claro);
+  font-size: var(--t-sm);
+}
+
+.fluxo-wrap {
+  display: grid;
+  gap: 8px;
+}
+
+.fluxo-legenda {
+  font-size: var(--t-sm);
+  font-weight: 600;
+}

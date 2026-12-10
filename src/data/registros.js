@@ -48,6 +48,122 @@ const RUBRICA = {
   acao: 'Rubricar e finalizar',
 }
 
+/* ---------- RS 10: etapas do exercício ou simulacro (Registos de Segurança, págs. 104 a 110) ---------- */
+
+const txt = (k, rotulo, placeholder, extra = {}) => ({ k, tipo: 'textarea', rotulo, placeholder, ...extra })
+const secao = (k, rotulo) => ({ k, tipo: 'secao', rotulo })
+const minutos = (k, rotulo) => ({ k, tipo: 'minutos', rotulo })
+
+const SIMULACRO = [
+  {
+    id: 'preparacao',
+    nome: 'Preparação',
+    pergunta: 'Como o simulacro foi preparado?',
+    acao: 'Salvar preparação',
+    campos: [
+      txt('natureza', 'Natureza da ocorrência simulada', 'Ex.: incêndio no quadro elétrico do galpão 2', { obrigatorio: true }),
+      { k: 'dataHora', tipo: 'datetime', rotulo: 'Data e hora da ocorrência' },
+      { k: 'localOcorrencia', tipo: 'text', rotulo: 'Local da ocorrência', copiar: 'local' },
+      { k: 'abrangencia', tipo: 'opcoes', rotulo: 'Simulacro geral ou parcial', obrigatorio: true, opcoes: [{ valor: 'Geral' }, { valor: 'Parcial' }] },
+      txt('comExternas', 'Comunicação a entidades externas', 'Bombeiros, PSP ou GNR, Proteção Civil municipal, INEM e outros ocupantes do edifício'),
+      txt('comInternas', 'Comunicação a funcionários, colaboradores e utentes'),
+      txt('observadores', 'Observadores internos e externos'),
+      txt('estadoMeios', 'Estado de conservação e operacionalidade dos meios', 'Meios de combate a incêndio, caminhos de evacuação, entre outros'),
+    ],
+  },
+  {
+    id: 'relatorio',
+    nome: 'Relatório',
+    pergunta: 'Como correu a evacuação?',
+    acao: 'Salvar relatório',
+    nota: 'Depois do simulacro, faça uma reunião de avaliação o quanto antes para montar um plano de ações de melhoria com as falhas encontradas.',
+    campos: [
+      { k: 'local', tipo: 'text', rotulo: 'Local (estabelecimento e concelho)', copiar: 'local' },
+      { k: 'dataEvacuacao', tipo: 'date', rotulo: 'Data da evacuação', obrigatorio: true, copiar: 'data' },
+      { k: 'horaEvacuacao', tipo: 'time', rotulo: 'Hora da evacuação', obrigatorio: true },
+      { k: 'funcionarios', tipo: 'number', rotulo: 'Nº de funcionários que participaram na evacuação' },
+      minutos('tempoDecisao', 'Tempo entre a deteção do sinistro e a decisão de evacuar'),
+      minutos('tempoAlarme', 'Tempo de alarme'),
+      txt('modoEvacuacao', 'Como decorreu a evacuação', 'Quem deu a ordem, tempo, percurso utilizado, coordenação'),
+      { k: 'concentracao', tipo: 'text', rotulo: 'Onde se concentraram', placeholder: 'Ex.: ponto de encontro do estacionamento' },
+      txt('eficaciaMeios', 'Eficácia dos meios de combate a incêndio'),
+      txt('contactos', 'Contactos internos e externos efetuados'),
+      txt('socorroExterno', 'Eficácia e rapidez da resposta do socorro externo'),
+      txt('avaliacaoGeral', 'Avaliação do simulacro'),
+    ],
+  },
+  {
+    id: 'avaliacao',
+    nome: 'Avaliação',
+    pergunta: 'Como foi o exercício?',
+    acao: 'Salvar avaliação',
+    campos: [
+      { k: 'local', tipo: 'text', rotulo: 'Local', copiar: 'local' },
+      { k: 'data', tipo: 'date', rotulo: 'Data', copiar: 'data' },
+      { k: 'hora', tipo: 'time', rotulo: 'Hora' },
+      minutos('tempoEvacuacao', 'Tempo de evacuação'),
+      { k: 'modalidade', tipo: 'opcoes', rotulo: 'Modalidade de organização', obrigatorio: true, opcoes: [{ valor: 'Exercício' }, { valor: 'Simulacro' }] },
+      txt('modalidadeObs', 'Observações sobre a modalidade'),
+      secao('sec-entidades', 'Entidades intervenientes'),
+      { k: 'bv', tipo: 'text', rotulo: 'Bombeiros Voluntários (BV)' },
+      { k: 'psp', tipo: 'text', rotulo: 'PSP' },
+      { k: 'smpc', tipo: 'text', rotulo: 'Proteção Civil municipal (SMPC)' },
+      { k: 'outrasEntidades', tipo: 'text', rotulo: 'Outras' },
+      {
+        k: 'instrucoesGerais',
+        tipo: 'checklist',
+        rotulo: 'Aplicação das instruções gerais',
+        perguntas: [
+          'Todos ouviram o sinal de alarme?',
+          'Foi dado o alerta?',
+          'As instalações foram totalmente evacuadas?',
+          'Foram usados os meios de 1ª intervenção?',
+          'Foi feito o corte de energia?',
+          'Todos respeitaram o conselho de não voltar atrás?',
+          'Compareceram todos no local de reunião?',
+          'Foi feita a contagem dos ocupantes?',
+          'A informação foi adequada?',
+          'A vigilância foi feita de forma correta?',
+        ],
+      },
+      {
+        k: 'ocupantes',
+        tipo: 'checklist',
+        rotulo: 'Comportamento dos ocupantes',
+        perguntas: ['A evacuação foi imediata?', 'Foi feita de forma correta?'],
+      },
+      {
+        k: 'instrucoesParticulares',
+        tipo: 'checklist',
+        rotulo: 'Aplicação das instruções particulares',
+        perguntas: ['Foram aplicadas de forma correta?'],
+      },
+      {
+        k: 'instalacoesTecnicas',
+        tipo: 'checklist',
+        rotulo: 'Instalações técnicas',
+        perguntas: ['Os equipamentos de alarme ou de deteção de incêndio funcionaram?', 'Os extintores funcionaram?'],
+      },
+      txt('aMelhorar', 'Aspetos a melhorar'),
+    ],
+  },
+  {
+    id: 'medidas',
+    nome: 'Medidas',
+    pergunta: 'O que muda depois do simulacro?',
+    acao: 'Salvar medidas',
+    campos: [
+      { k: 'data', tipo: 'date', rotulo: 'Data', obrigatorio: true },
+      { k: 'relatorios', tipo: 'text', rotulo: 'Relatórios', placeholder: 'Referência do relatório a anexar aos registos' },
+      txt('entidades', 'Entidades participantes'),
+      txt('corretivas', 'Medidas corretivas'),
+      txt('preventivas', 'Medidas preventivas'),
+      { k: 'autor', tipo: 'pessoa', rotulo: 'Quem produziu este relatório', partes: ['Nome', 'Função'] },
+      { k: 'assinaturaAutor', tipo: 'signature', rotulo: 'Assinatura de quem produziu' },
+    ],
+  },
+]
+
 /* ---------- Registros ---------- */
 
 export const RS = {
@@ -215,7 +331,7 @@ export const RS = {
       data,
       local,
     ],
-    etapas: [
+    etapas: [...SIMULACRO,
       {
         id: 'participantes',
         nome: 'Participantes',
@@ -305,11 +421,12 @@ export function rotuloRS(rs) {
 }
 
 /** Valores iniciais: datas de hoje e início agora. */
-export function valoresIniciais(campos) {
+export function valoresIniciais(campos, base = {}) {
   const v = {}
   for (const c of campos) {
     if (c.tipo === 'date') v[c.k] = hoje()
     if (c.tipo === 'datetime' && c.k === 'inicio') v[c.k] = agora()
+    if (c.copiar && base[c.copiar]) v[c.k] = base[c.copiar]
   }
   return v
 }

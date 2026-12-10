@@ -39,7 +39,27 @@ export function valorCampo(campo, v) {
       return dataBR(v)
     case 'datetime':
       return dataHoraBR(v)
+    case 'minutos':
+      return `${v} min`
+    case 'signature':
+      return 'Assinado'
+    case 'checklist':
+      return ''
     default:
       return String(v)
   }
+}
+
+const RESPOSTA = { sim: 'Sim', nao: 'Não', na: 'N/A' }
+
+/** Linhas [rótulo, texto] de um campo; a lista de sim ou não vira uma linha por pergunta. */
+export function linhasCampo(campo, v) {
+  if (campo.tipo === 'secao') return []
+  if (campo.tipo === 'checklist') {
+    return campo.perguntas
+      .filter((q) => v?.[q]?.r)
+      .map((q) => [q, [RESPOSTA[v[q].r], v[q].obs].filter(Boolean).join(': ')])
+  }
+  const texto = valorCampo(campo, v)
+  return texto ? [[campo.rotulo, texto]] : []
 }

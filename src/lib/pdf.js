@@ -2,7 +2,7 @@ import { RS, rotuloRS, termos } from '../data/registros'
 import { acharItem, ondeFica } from '../data/mock'
 import { etapaAtual, etapasDe, finalizado } from './registros-store'
 import { perfilAtivo } from './perfil'
-import { dataBR, dataHoraBR, valorCampo } from './formatar'
+import { dataBR, dataHoraBR, linhasCampo } from './formatar'
 
 /*
  * Documento do registro em PDF (A4), com um espaço para rubricar (ou assinar, no RS 7) à mão para cada
@@ -104,7 +104,7 @@ async function montar(reg) {
   }
 
   secao('Relato')
-  for (const c of def.relato) linha(c.rotulo, valorCampo(c, reg.relato.valores[c.k]))
+  for (const c of def.relato) for (const [k, v] of linhasCampo(c, reg.relato.valores[c.k])) linha(k, v)
   linha(def.obsObrigatoria ? 'Descrição' : 'Observações', reg.relato.obs)
   linha('Anexos', reg.relato.anexos?.join(', '))
 
@@ -113,7 +113,7 @@ async function montar(reg) {
     if (!d || e.assinatura) continue
     secao(e.nome)
     linha('Registrado', `${dataHoraBR(d.em)}, por ${d.por}`)
-    for (const c of e.campos) linha(c.rotulo, valorCampo(c, d.valores?.[c.k]))
+    for (const c of e.campos) for (const [k, v] of linhasCampo(c, d.valores?.[c.k])) linha(k, v)
     linha('Observações', d.obs)
     linha('Anexos', d.anexos?.join(', '))
   }
