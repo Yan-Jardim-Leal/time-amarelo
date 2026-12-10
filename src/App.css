@@ -1,7 +1,7 @@
 /* ================= Splash ================= */
 
 .splash {
-  background: var(--grafite);
+  background: var(--papel);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -19,7 +19,7 @@
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 18px;
+  gap: 16px;
   margin-top: -6vh;
 }
 
@@ -74,7 +74,7 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 14px;
+  gap: 16px;
   padding: max(40px, env(safe-area-inset-top)) 28px 32px;
 }
 
@@ -91,7 +91,7 @@
 
 .login-sheet {
   display: grid;
-  gap: 14px;
+  gap: 16px;
   padding: 28px 24px max(24px, env(safe-area-inset-bottom));
   background: var(--papel);
   -webkit-backdrop-filter: blur(14px);
@@ -139,7 +139,7 @@
 
 .link-btn {
   justify-self: center;
-  padding: 10px 8px;
+  padding: 8px 8px;
   font-weight: 600;
   font-size: var(--t-sm);
   color: var(--grafite-2);
@@ -157,6 +157,7 @@
 }
 
 .tutorial-top {
+  color: var(--grafite);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -207,7 +208,7 @@
 
 .tutorial-bottom {
   display: grid;
-  gap: 22px;
+  gap: 24px;
   padding: 0 28px;
 }
 
@@ -283,9 +284,9 @@
 
 .art-lista {
   display: grid;
-  gap: 14px;
+  gap: 16px;
   width: 240px;
-  padding: 22px;
+  padding: 24px;
   background: var(--papel);
   border-radius: 24px;
   box-shadow: 0 0 0 4px var(--grafite);
@@ -294,7 +295,7 @@
 .art-row {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 
 .art-check {
@@ -357,15 +358,15 @@
 
 .home-inner {
   display: grid;
-  gap: 14px;
-  padding: max(28px, env(safe-area-inset-top)) 18px 40px;
+  gap: 16px;
+  padding: max(28px, env(safe-area-inset-top)) 16px 40px;
 }
 
 .home-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  padding: 4px 4px 10px;
+  padding: 4px 4px 8px;
 }
 
 .home-hello {
@@ -399,7 +400,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--gradiente);
+  background: var(--gradiente-acao);
   flex-shrink: 0;
 }
 
@@ -432,7 +433,7 @@
 
 .tile-desc {
   font-size: var(--t-sm);
-  line-height: 1.35;
+  line-height: 1.45;
 }
 
 /* O botão principal: o único bloco com a cor da marca */
@@ -441,8 +442,8 @@
   flex-direction: column;
   gap: 28px;
   min-height: 196px;
-  padding: 24px 22px 22px;
-  background: var(--gradiente);
+  padding: 24px 24px 24px;
+  background: var(--gradiente-acao);
   color: #fff;
   overflow: hidden;
 }
@@ -469,15 +470,15 @@
 .tile-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  gap: 16px;
 }
 
 .tile-plain {
   flex-direction: column;
   justify-content: space-between;
-  gap: 22px;
+  gap: 24px;
   min-height: 128px;
-  padding: 18px;
+  padding: 16px;
   background: var(--papel);
   box-shadow: inset 0 0 0 1px var(--linha);
 }
@@ -498,7 +499,7 @@
   right: -8px;
   min-width: 22px;
   height: 22px;
-  padding: 0 6px;
+  padding: 0 8px;
   border-radius: 11px;
   background: var(--extintor);
   color: #fff;
@@ -525,7 +526,7 @@
 }
 
 .tile-incident > svg {
-  color: var(--sinal);
+  color: var(--sinal-escuro);
   flex-shrink: 0;
 }
 
@@ -542,7 +543,7 @@
 .home-next {
   display: grid;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .next-card {
@@ -560,6 +561,42 @@
 .next-card strong {
   color: var(--grafite);
   font-size: var(--t-md);
+}
+
+/* Atalhos da home: uma lista só, em vez de vários blocos */
+.menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.menu > li + li {
+  border-top: 1px solid var(--linha);
+}
+
+.menu-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 0;
+  text-align: left;
+}
+
+.menu-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.menu-title {
+  font-weight: 600;
+}
+
+.menu-chevron {
+  color: var(--muted);
+  flex-shrink: 0;
 }
 
 /* ================= Leitor de QR ================= */
@@ -658,7 +695,7 @@
   right: 10%;
   height: 3px;
   border-radius: 2px;
-  background: var(--gradiente);
+  background: var(--gradiente-acao);
   box-shadow: 0 0 18px 4px rgb(255 117 31 / 0.5);
 }
 
@@ -680,7 +717,7 @@
 .scanner-actions {
   position: relative;
   display: grid;
-  gap: 10px;
+  gap: 8px;
   padding: 0 20px max(24px, env(safe-area-inset-bottom));
 }
 
@@ -705,7 +742,7 @@
   right: 0;
   bottom: 0;
   z-index: 61;
-  padding: 6px 20px max(22px, env(safe-area-inset-bottom));
+  padding: 8px 20px max(24px, env(safe-area-inset-bottom));
   border-radius: var(--r-lg) var(--r-lg) 0 0;
   background: var(--papel);
   color: var(--grafite);
@@ -725,7 +762,7 @@
 .equip {
   display: grid;
   gap: 12px;
-  padding-top: 6px;
+  padding-top: 8px;
 }
 
 .equip-head {
@@ -749,9 +786,9 @@
 
 .equip-grid {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin: 4px 0 8px;
-  padding: 14px 16px;
+  padding: 16px 16px;
   border-radius: var(--r-sm);
   background: var(--concreto);
 }
@@ -776,11 +813,11 @@
 
 .equip-actions {
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 
 .pill {
-  padding: 6px 12px;
+  padding: 8px 12px;
   border-radius: 999px;
   font-size: var(--t-sm);
   font-weight: 700;
@@ -806,7 +843,7 @@
 .segmented {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  margin: 4px 18px 16px;
+  margin: 4px 16px 16px;
   padding: 4px;
   border-radius: 14px;
   background: rgb(31 29 26 / 0.08);
@@ -824,8 +861,8 @@
   inset: 0;
   z-index: 0;
   border-radius: 10px;
-  background: var(--papel);
-  box-shadow: 0 2px 6px rgb(31 29 26 / 0.12);
+  background: var(--selecao);
+  box-shadow: inset 0 0 0 1px var(--selecao-borda);
 }
 
 .seg-label {
@@ -840,9 +877,9 @@
 
 .feed {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
-  padding: 0 18px 40px;
+  padding: 0 16px 40px;
   list-style: none;
 }
 
@@ -870,7 +907,7 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 16px 14px 16px 16px;
+  padding: 16px 16px 16px 16px;
   text-align: left;
 }
 
@@ -910,7 +947,7 @@
 .feed-local {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-weight: 600;
   color: var(--grafite);
 }
@@ -919,12 +956,12 @@
 
 .company-inner {
   display: grid;
-  gap: 14px;
-  padding: 4px 18px 40px;
+  gap: 16px;
+  padding: 4px 16px 40px;
 }
 
 .company-hero {
-  padding: 8px 4px 10px;
+  padding: 8px 4px 8px;
 }
 
 .company-name {
@@ -946,7 +983,7 @@
 .panel {
   display: grid;
   gap: 12px;
-  padding: 18px;
+  padding: 16px;
   border-radius: var(--r-md);
   background: var(--superficie);
 }
@@ -965,12 +1002,12 @@
 .avcb {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 
 .stack-bar {
   display: flex;
-  gap: 3px;
+  gap: 4px;
   height: 14px;
   border-radius: 7px;
   overflow: hidden;
@@ -979,7 +1016,7 @@
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 18px;
+  gap: 8px 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -989,7 +1026,7 @@
 .legend li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .legend-swatch {
@@ -1026,8 +1063,8 @@
 
 .company-actions {
   display: grid;
-  gap: 10px;
-  margin-top: 6px;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .btn-danger-text {
@@ -1055,8 +1092,8 @@ fieldset.field legend {
 }
 
 .chip {
-  min-height: 42px;
-  padding: 0 14px;
+  min-height: 44px;
+  padding: 0 16px;
   border-radius: 21px;
   font-size: var(--t-sm);
   font-weight: 600;
@@ -1068,16 +1105,16 @@ fieldset.field legend {
 }
 
 .chip-on {
-  background: var(--grafite);
-  color: var(--papel);
-  box-shadow: inset 0 0 0 2px var(--grafite);
+  background: var(--selecao);
+  color: var(--grafite);
+  box-shadow: inset 0 0 0 1px var(--selecao-borda);
 }
 
 .photo-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 72px;
   border-radius: var(--r-md);
   border: 2px dashed var(--linha);
@@ -1088,7 +1125,7 @@ fieldset.field legend {
 .success {
   display: grid;
   justify-items: center;
-  gap: 14px;
+  gap: 16px;
   padding: 40px 28px;
   text-align: center;
 }
@@ -1105,7 +1142,7 @@ fieldset.field legend {
 .protocolo {
   display: grid;
   gap: 2px;
-  padding: 10px 18px;
+  padding: 8px 16px;
   border-radius: var(--r-sm);
   background: var(--concreto);
   font-weight: 700;
@@ -1130,8 +1167,8 @@ fieldset.field legend {
 .toast {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 14px 18px;
+  gap: 8px;
+  padding: 16px 16px;
   border-radius: var(--r-md);
   background: var(--grafite);
   color: var(--papel);
@@ -1161,13 +1198,13 @@ fieldset.field legend {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 0 6px 6px;
+  padding: 0 8px 8px;
 }
 
 .trail {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex: 1;
   min-width: 0;
   margin: 0;
@@ -1178,7 +1215,7 @@ fieldset.field legend {
 
 .trail-item {
   flex-shrink: 0;
-  padding: 5px 10px;
+  padding: 4px 8px;
   border-radius: 999px;
   background: var(--concreto);
   font-size: var(--t-xs);
@@ -1188,7 +1225,7 @@ fieldset.field legend {
 }
 
 .trail-now {
-  background: var(--gradiente);
+  background: var(--gradiente-acao);
   color: #fff;
 }
 
@@ -1213,18 +1250,18 @@ fieldset.field legend {
 .quiz-pad {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-height: 100%;
-  padding: 10px 20px max(24px, env(safe-area-inset-bottom));
+  padding: 8px 20px max(24px, env(safe-area-inset-bottom));
 }
 
 .quiz-context {
   display: inline-flex;
   align-self: flex-start;
   align-items: center;
-  gap: 6px;
-  margin-bottom: 6px;
-  padding: 6px 12px;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 8px 12px;
   border-radius: 999px;
   background: var(--atencao-claro);
   font-size: var(--t-sm);
@@ -1244,8 +1281,8 @@ fieldset.field legend {
 
 .options {
   display: grid;
-  gap: 10px;
-  margin-top: 14px;
+  gap: 8px;
+  margin-top: 16px;
 }
 
 .options-grid {
@@ -1256,7 +1293,7 @@ fieldset.field legend {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   min-height: 76px;
   padding: 16px;
   border-radius: var(--r-md);
@@ -1288,19 +1325,9 @@ fieldset.field legend {
   width: 46px;
   height: 46px;
   border-radius: 12px;
-  background: var(--concreto);
-  color: var(--grafite);
-  flex-shrink: 0;
-}
-
-/* A cor do ícone segue a sinalização: anomalia em amarelo, ocorrência em vermelho */
-.option-anomalia .option-icon {
-  background: var(--gradiente);
-}
-
-.option-ocorrencia .option-icon {
   background: var(--extintor);
   color: #fff;
+  flex-shrink: 0;
 }
 
 .option-sim .option-icon {
@@ -1310,7 +1337,7 @@ fieldset.field legend {
 
 .option-text {
   display: grid;
-  gap: 3px;
+  gap: 4px;
 }
 
 .option-name {
@@ -1321,7 +1348,7 @@ fieldset.field legend {
 
 .option-desc {
   font-size: var(--t-sm);
-  line-height: 1.35;
+  line-height: 1.45;
   color: var(--muted);
 }
 
@@ -1338,7 +1365,7 @@ fieldset.field legend {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--gradiente);
+  background: var(--gradiente-acao);
   color: #fff;
 }
 
@@ -1350,7 +1377,7 @@ fieldset.field legend {
   height: 34px;
   padding: 0 8px;
   border-radius: 8px;
-  background: var(--gradiente);
+  background: var(--gradiente-acao);
   color: #fff;
   font-stretch: 112%;
   font-weight: 700;
@@ -1370,7 +1397,7 @@ fieldset.field legend {
 .rs-head {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   margin-bottom: 8px;
 }
 
@@ -1404,7 +1431,7 @@ fieldset.field legend {
 .field-note {
   overflow: hidden;
   margin-top: 8px;
-  padding: 10px 12px;
+  padding: 8px 12px;
   border-radius: var(--r-sm);
   background: var(--concreto);
   font-size: var(--t-sm);
@@ -1499,7 +1526,7 @@ fieldset.field legend {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 10px;
+  padding: 8px 8px;
   border-radius: 999px;
   background: var(--concreto);
   font-size: var(--t-xs);
@@ -1510,7 +1537,7 @@ fieldset.field legend {
   position: sticky;
   bottom: 0;
   display: grid;
-  gap: 6px;
+  gap: 8px;
   margin-top: auto;
   padding-top: 16px;
   background: linear-gradient(to bottom, transparent, var(--papel) 18px);
@@ -1531,10 +1558,10 @@ fieldset.field legend {
 .pick {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   width: 100%;
   min-height: 64px;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: var(--r-md);
   box-shadow: inset 0 0 0 1px var(--linha);
   text-align: left;
@@ -1544,8 +1571,8 @@ fieldset.field legend {
 }
 
 .pick-on {
-  background: var(--atencao-claro);
-  box-shadow: inset 0 0 0 2px var(--grafite);
+  background: var(--selecao);
+  box-shadow: inset 0 0 0 1px var(--selecao-borda);
 }
 
 .pick-box {
@@ -1559,8 +1586,9 @@ fieldset.field legend {
 }
 
 .pick-on .pick-box {
-  background: var(--grafite);
-  color: var(--sinal);
+  background: var(--gradiente-acao);
+  border-color: transparent;
+  color: #fff;
 }
 
 .pick-text {
@@ -1584,7 +1612,7 @@ fieldset.field legend {
   display: grid;
   gap: 8px;
   width: 100%;
-  margin: 6px 0 18px;
+  margin: 8px 0 16px;
   padding: 0;
   list-style: none;
 }
@@ -1600,7 +1628,7 @@ fieldset.field legend {
 
 .picker {
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 
 .picker-search {
@@ -1632,10 +1660,10 @@ fieldset.field legend {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
-  min-height: 40px;
-  padding: 0 14px;
+  min-height: 44px;
+  padding: 0 16px;
   border-radius: 20px;
   box-shadow: inset 0 0 0 1px var(--linha);
   font-size: var(--t-sm);
@@ -1678,7 +1706,7 @@ fieldset.field legend {
 }
 
 .picker-all {
-  padding: 6px 0;
+  padding: 8px 0;
 }
 
 .picker .equip-pick {
@@ -1695,7 +1723,7 @@ fieldset.field legend {
 /* ================= Relato ================= */
 
 .chosen {
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: var(--r-md);
   background: var(--atencao-claro);
 }
@@ -1713,7 +1741,7 @@ fieldset.field legend {
 .chosen ul {
   display: grid;
   gap: 4px;
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
   font-size: var(--t-sm);
@@ -1726,8 +1754,8 @@ fieldset.field legend {
 .next-steps {
   display: grid;
   gap: 12px;
-  margin-top: 10px;
-  padding: 14px;
+  margin-top: 8px;
+  padding: 16px;
   border-radius: var(--r-md);
   box-shadow: inset 0 0 0 1px var(--linha);
 }
@@ -1780,7 +1808,7 @@ fieldset.field legend {
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   flex: 1;
 }
@@ -1810,14 +1838,14 @@ fieldset.field legend {
 }
 
 .agora .fluxo-dot {
-  background: var(--gradiente);
+  background: var(--gradiente-acao);
   box-shadow:
     inset 0 0 0 3px var(--grafite),
     0 0 0 5px rgb(255 117 31 / 0.3);
 }
 
 .fluxo-nome {
-  font-size: 0.6875rem;
+  font-size: var(--t-xs);
   font-weight: 600;
   color: var(--muted);
   white-space: nowrap;
@@ -1851,9 +1879,9 @@ fieldset.field legend {
 
 .tile-registros {
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   min-height: 76px;
-  padding: 14px 16px;
+  padding: 16px 16px;
   background: var(--papel);
   box-shadow: inset 0 0 0 1px var(--linha);
 }
@@ -1867,7 +1895,7 @@ fieldset.field legend {
   gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 0 18px 14px;
+  padding: 0 16px 16px;
 }
 
 .label-row .chip {
@@ -1882,17 +1910,17 @@ fieldset.field legend {
 
 .reg-list {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
-  padding: 0 18px 40px;
+  padding: 0 16px 40px;
   list-style: none;
 }
 
 .reg-card {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
-  padding: 14px 16px;
+  padding: 16px 16px;
   border-radius: var(--r-md);
   background: var(--superficie);
   text-align: left;
@@ -1901,7 +1929,7 @@ fieldset.field legend {
 .reg-top {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .reg-top .rs-badge {
@@ -1920,7 +1948,7 @@ fieldset.field legend {
 .stage-pill {
   display: inline-block;
   margin-left: auto;
-  padding: 4px 10px;
+  padding: 4px 8px;
   border-radius: 999px;
   background: var(--atencao-claro);
   color: var(--sinal-escuro);
@@ -1941,7 +1969,7 @@ fieldset.field legend {
 
 .reg-title {
   font-size: var(--t-md);
-  line-height: 1.25;
+  line-height: 1.4;
 }
 
 .reg-desc {
@@ -1954,7 +1982,7 @@ fieldset.field legend {
 }
 
 .reg-card .fluxo {
-  margin: 6px 0 2px;
+  margin: 8px 0 2px;
 }
 
 .reg-meta {
@@ -1979,17 +2007,17 @@ fieldset.field legend {
 .detalhe-inner {
   display: grid;
   gap: 16px;
-  padding: 4px 18px 48px;
+  padding: 4px 16px 48px;
 }
 
 .detalhe-head {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 
 .detalhe-head .stage-pill {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
 }
 
 .etapa-atual {
@@ -2022,7 +2050,7 @@ fieldset.field legend {
   align-items: center;
   gap: 8px;
   overflow: hidden;
-  padding: 10px 12px;
+  padding: 8px 12px;
   border-radius: var(--r-sm);
   background: var(--concreto);
   font-size: var(--t-sm);
@@ -2036,7 +2064,7 @@ fieldset.field legend {
 .seg-label-icon {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .people-pick {
@@ -2069,7 +2097,7 @@ fieldset.field legend {
 .item-list li {
   display: grid;
   grid-template-columns: 64px 1fr;
-  gap: 10px;
+  gap: 8px;
   font-size: var(--t-sm);
 }
 
@@ -2078,15 +2106,15 @@ fieldset.field legend {
 }
 
 .historico-title {
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .historico {
   position: relative;
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
-  padding: 0 0 0 18px;
+  padding: 0 0 0 16px;
   list-style: none;
 }
 
@@ -2120,7 +2148,7 @@ fieldset.field legend {
 .hist-card {
   display: grid;
   gap: 8px;
-  padding: 12px 14px;
+  padding: 12px 16px;
   border-radius: var(--r-md);
   background: var(--superficie);
   font-size: var(--t-sm);
@@ -2129,7 +2157,7 @@ fieldset.field legend {
 .hist-card header {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .hist-card header span,
@@ -2161,7 +2189,7 @@ fieldset.field legend {
 }
 
 .hist-obs {
-  padding: 8px 10px;
+  padding: 8px 8px;
   border-radius: var(--r-sm);
   background: var(--concreto);
   color: var(--grafite-2);
@@ -2178,7 +2206,7 @@ fieldset.field legend {
 .hist-anexos li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .hist-sig {
@@ -2209,7 +2237,7 @@ button.protocolo {
 
 .sig-progress {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   font-size: var(--t-sm);
   font-weight: 600;
 }
@@ -2252,7 +2280,7 @@ button.protocolo {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-right: 10px;
+  padding-right: 8px;
 }
 
 .signer-check {
@@ -2262,7 +2290,7 @@ button.protocolo {
   flex: 1;
   min-width: 0;
   min-height: 64px;
-  padding: 10px 0 10px 14px;
+  padding: 8px 0 8px 16px;
   text-align: left;
 }
 
@@ -2278,9 +2306,9 @@ button.protocolo {
 .signer-sign {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   flex-shrink: 0;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 12px;
   background: var(--papel);
 }
@@ -2307,8 +2335,8 @@ button.protocolo {
 
 .you-tag {
   display: inline-block;
-  margin-left: 6px;
-  padding: 1px 7px;
+  margin-left: 8px;
+  padding: 1px 8px;
   border-radius: 999px;
   background: var(--grafite);
   color: var(--sinal);
@@ -2322,7 +2350,7 @@ button.protocolo {
 }
 
 .signer-pad > * {
-  margin: 0 14px 10px;
+  margin: 0 16px 8px;
 }
 
 .signer-pad .sig {
@@ -2356,7 +2384,7 @@ button.protocolo {
   align-items: flex-start;
   gap: 12px;
   width: 100%;
-  padding: 14px;
+  padding: 16px;
   text-align: left;
 }
 
@@ -2384,7 +2412,7 @@ button.protocolo {
 .paper-inner {
   display: grid;
   gap: 12px;
-  padding: 0 14px 14px;
+  padding: 0 16px 16px;
 }
 
 .paper .photo-btn {
@@ -2392,7 +2420,7 @@ button.protocolo {
 }
 
 .fim-banner .doc-btns {
-  margin-top: 10px;
+  margin-top: 8px;
 }
 
 .hist-sigs {
@@ -2443,15 +2471,15 @@ button.protocolo {
 
 .perfil-inner {
   display: grid;
-  gap: 14px;
-  padding: 4px 18px 48px;
+  gap: 16px;
+  padding: 4px 16px 48px;
 }
 
 .perfil-head {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 6px 0 4px;
+  padding: 8px 0 4px;
 }
 
 .perfil-name {
@@ -2459,7 +2487,7 @@ button.protocolo {
 }
 
 .perfil-head .you-tag {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
 }
 
 .reg-list-flat {
@@ -2473,8 +2501,8 @@ button.protocolo {
 .trocar {
   display: grid;
   gap: 8px;
-  margin-top: 10px;
-  padding-top: 18px;
+  margin-top: 8px;
+  padding-top: 16px;
   border-top: 2px dashed var(--linha);
 }
 
@@ -2531,11 +2559,11 @@ button.protocolo {
 .check-opts {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  gap: 8px;
 }
 
 .check-opt {
-  min-height: 40px;
+  min-height: 44px;
   border-radius: var(--r-sm);
   box-shadow: inset 0 0 0 1px var(--linha);
   font-size: var(--t-sm);
@@ -2567,7 +2595,7 @@ button.protocolo {
 }
 
 .etapa-nota {
-  padding: 10px 12px;
+  padding: 8px 12px;
   border-radius: var(--r-sm);
   background: var(--atencao-claro);
   font-size: var(--t-sm);
@@ -2588,14 +2616,14 @@ button.protocolo {
 .mini-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  gap: 8px;
 }
 
 .mini-tile {
   display: grid;
   justify-items: start;
-  gap: 10px;
-  padding: 14px 12px;
+  gap: 8px;
+  padding: 16px 12px;
   border-radius: var(--r-md);
   background: var(--papel);
   box-shadow: inset 0 0 0 1px var(--linha);
@@ -2608,21 +2636,21 @@ button.protocolo {
 
 .eq-tools {
   display: grid;
-  gap: 10px;
-  padding: 0 18px 12px;
+  gap: 8px;
+  padding: 0 16px 12px;
 }
 
 .label-row-flush {
   padding: 0;
-  margin: 0 -18px;
-  padding: 0 18px;
+  margin: 0 -16px;
+  padding: 0 16px;
 }
 
 .eq-list {
   display: grid;
   gap: 8px;
   margin: 0;
-  padding: 0 18px 24px;
+  padding: 0 16px 24px;
   list-style: none;
 }
 
@@ -2635,7 +2663,7 @@ button.protocolo {
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 12px 10px 12px 14px;
+  padding: 12px 8px 12px 16px;
   border-radius: var(--r-md);
   background: var(--superficie);
   text-align: left;
@@ -2670,9 +2698,9 @@ button.protocolo {
 
 .plantas {
   display: grid;
-  gap: 10px;
-  margin: 8px 18px 48px;
-  padding-top: 18px;
+  gap: 8px;
+  margin: 8px 16px 48px;
+  padding-top: 16px;
   border-top: 2px dashed var(--linha);
 }
 
@@ -2688,7 +2716,7 @@ button.protocolo {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px;
+  padding: 8px;
   border-radius: var(--r-md);
   background: var(--superficie);
 }
@@ -2733,9 +2761,9 @@ button.protocolo {
 .planta-send {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
-  min-height: 38px;
+  min-height: 44px;
   background: var(--superficie);
 }
 
@@ -2749,12 +2777,12 @@ button.protocolo {
 
 .eq-form-inner {
   display: grid;
-  gap: 14px;
-  padding: 4px 18px 48px;
+  gap: 16px;
+  padding: 4px 16px 48px;
 }
 
 .eq-form-inner .panel {
-  gap: 14px;
+  gap: 16px;
 }
 
 .toggle {
@@ -2816,14 +2844,14 @@ button.protocolo {
 
 .alert-edit {
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 
 .alert-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding-right: 6px;
+  gap: 8px;
+  padding-right: 8px;
 }
 
 .alert-chip button {
@@ -2860,25 +2888,25 @@ button.protocolo {
 .person-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding-left: 6px;
+  gap: 8px;
+  padding-left: 8px;
 }
 
 .avatar-sm {
   width: 28px;
   height: 28px;
-  font-size: 0.6875rem;
+  font-size: var(--t-xs);
 }
 
 .chip-on .avatar-sm {
-  background: var(--gradiente);
+  background: var(--gradiente-acao);
   color: #fff;
 }
 
 .link-left {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   justify-self: start;
 }
 
@@ -2891,15 +2919,15 @@ button.protocolo {
 
 .placing {
   overflow: hidden;
-  margin: 0 18px;
+  margin: 0 16px;
 }
 
 .placing-inner {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-  padding: 6px 6px 6px 14px;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 8px 8px 8px 16px;
   border-radius: var(--r-md);
   background: var(--grafite);
   color: var(--papel);
@@ -2915,8 +2943,8 @@ button.protocolo {
 }
 
 .placing-inner .icon-btn {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
 }
 
 .planta-wrap {
@@ -2961,7 +2989,7 @@ button.protocolo {
 .pin-body {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   transform-origin: 9px 50%;
 }
 
@@ -2991,11 +3019,11 @@ button.protocolo {
 }
 
 .pin-code {
-  padding: 1px 5px;
+  padding: 1px 4px;
   border-radius: 6px;
   background: rgb(255 255 255 / 0.92);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
-  font-size: 0.625rem;
+  font-size: var(--t-xs);
   font-weight: 700;
   line-height: 1.4;
   white-space: nowrap;
@@ -3040,8 +3068,8 @@ button.protocolo {
 }
 
 .zoom-btns .icon-btn {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
 }
 
 .zoom-btns .icon-btn:disabled {
@@ -3051,11 +3079,11 @@ button.protocolo {
 .planta-bottom {
   display: grid;
   gap: 12px;
-  padding: 14px 18px 40px;
+  padding: 16px 16px 40px;
 }
 
 .legend-tipos {
-  gap: 6px 14px;
+  gap: 8px 16px;
   font-size: var(--t-xs);
 }
 
@@ -3070,7 +3098,7 @@ button.protocolo {
   gap: 12px;
   max-height: 70dvh;
   overflow-y: auto;
-  padding-top: 6px;
+  padding-top: 8px;
 }
 
 .sheet-title {
@@ -3079,7 +3107,7 @@ button.protocolo {
 
 .hist-mini {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -3088,9 +3116,9 @@ button.protocolo {
 .hist-mini button {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
-  padding: 10px;
+  padding: 8px;
   border-radius: var(--r-sm);
   background: var(--concreto);
   text-align: left;
@@ -3128,7 +3156,7 @@ button.protocolo {
 .ficha-actions .chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .chip-danger {
@@ -3144,8 +3172,8 @@ button.protocolo {
 
 .manut-inner {
   display: grid;
-  gap: 14px;
-  padding: 4px 18px 48px;
+  gap: 16px;
+  padding: 4px 16px 48px;
 }
 
 .manut-resumo {
@@ -3187,7 +3215,7 @@ button.protocolo {
 
 .manut-grupos {
   display: grid;
-  gap: 18px;
+  gap: 16px;
 }
 
 .manut-grupos section {
@@ -3241,7 +3269,7 @@ button.protocolo {
 
 .enviado {
   align-items: flex-start !important;
-  gap: 10px !important;
+  gap: 8px !important;
   padding: 12px;
   border-radius: var(--r-md);
   background: var(--superficie);
@@ -3265,7 +3293,7 @@ button.protocolo {
 
 .enviado-text {
   display: grid;
-  gap: 3px;
+  gap: 4px;
   font-size: var(--t-xs);
   color: var(--muted);
 }
@@ -3278,7 +3306,7 @@ button.protocolo {
 .enviado-mail {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   color: var(--grafite-2);
 }
 
@@ -3297,7 +3325,7 @@ button.protocolo {
   display: grid;
   gap: 12px;
   margin-top: -190px;
-  padding: 22px 20px 18px;
+  padding: 24px 20px 16px;
   border-radius: var(--r-lg);
   background: var(--papel);
   box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.5);
@@ -3309,7 +3337,7 @@ button.protocolo {
   width: 52px;
   height: 52px;
   border-radius: 16px;
-  background: var(--gradiente);
+  background: var(--gradiente-acao);
   transform-origin: 50% 10%;
 }
 
@@ -3319,7 +3347,7 @@ button.protocolo {
 
 .alert-items {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -3327,7 +3355,7 @@ button.protocolo {
 }
 
 .alert-item {
-  padding: 8px 10px;
+  padding: 8px 8px;
   border-left: 4px solid var(--sinal);
   border-radius: 6px;
   background: var(--concreto);
@@ -3344,7 +3372,7 @@ button.protocolo {
 .alert-mail {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-size: var(--t-xs);
   color: var(--muted);
 }
@@ -3374,7 +3402,7 @@ button.protocolo {
 .fotos {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
-  gap: 6px;
+  gap: 8px;
 }
 
 .foto {
@@ -3417,7 +3445,7 @@ button.protocolo {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   justify-self: start;
   font-size: var(--t-xs);
   font-weight: 600;
@@ -3434,14 +3462,14 @@ button.protocolo {
 
 .prazo-imp {
   margin-left: 4px;
-  padding: 1px 7px;
+  padding: 1px 8px;
   border-radius: 999px;
   background: var(--concreto);
   color: var(--grafite-2);
 }
 
 .reg-hist {
-  padding: 0 18px 40px;
+  padding: 0 16px 40px;
 }
 
 .movs {
@@ -3477,8 +3505,8 @@ button.protocolo {
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 6px 0;
+  gap: 8px;
+  padding: 8px 0;
 }
 
 .mov-ico {
@@ -3514,7 +3542,7 @@ button.protocolo {
   gap: 1px;
   flex: 1;
   min-width: 0;
-  padding-top: 5px;
+  padding-top: 4px;
   font-size: var(--t-sm);
 }
 
@@ -3540,7 +3568,7 @@ button.protocolo {
 }
 
 .mov-box {
-  padding: 14px;
+  padding: 16px;
   border-radius: var(--r-md);
   background: var(--superficie);
 }
@@ -3587,7 +3615,7 @@ button.protocolo {
 
 .quant-table th,
 .quant-table td {
-  padding: 6px 4px;
+  padding: 8px 4px;
   border-bottom: 1px solid var(--linha);
   text-align: center;
 }
@@ -3610,22 +3638,22 @@ button.protocolo {
 .quant-bar {
   display: block;
   height: 3px;
-  margin-top: 3px;
+  margin-top: 4px;
   border-radius: 2px;
-  background: var(--gradiente);
+  background: var(--gradiente-acao);
 }
 
 .quant {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .quant li {
-  padding: 4px 10px;
+  padding: 4px 8px;
   border-radius: 999px;
   background: var(--concreto);
   font-size: var(--t-sm);
@@ -3633,8 +3661,8 @@ button.protocolo {
 
 .importar-inner {
   display: grid;
-  gap: 14px;
-  padding: 4px 18px 48px;
+  gap: 16px;
+  padding: 4px 16px 48px;
 }
 
 .importar-intro {
@@ -3658,7 +3686,7 @@ button.protocolo {
 .imp-item {
   display: flex;
   gap: 4px;
-  padding: 10px 12px 12px 4px;
+  padding: 8px 12px 12px 4px;
   border-radius: var(--r-md);
   background: var(--superficie);
   opacity: 0.65;
@@ -3667,7 +3695,8 @@ button.protocolo {
 
 .imp-on {
   opacity: 1;
-  box-shadow: inset 0 0 0 2px var(--grafite);
+  background: var(--selecao);
+  box-shadow: inset 0 0 0 1px var(--selecao-borda);
 }
 
 .imp-falta {
@@ -3683,13 +3712,14 @@ button.protocolo {
 }
 
 .imp-on .pick-box {
-  background: var(--grafite);
-  color: var(--sinal);
+  background: var(--gradiente-acao);
+  border-color: transparent;
+  color: #fff;
 }
 
 .imp-body {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   flex: 1;
   min-width: 0;
 }
@@ -3698,7 +3728,7 @@ button.protocolo {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .imp-head .stage-pill {
@@ -3706,7 +3736,7 @@ button.protocolo {
 }
 
 .input-sm {
-  min-height: 42px;
+  min-height: 44px;
   padding: 8px 12px;
   font-size: var(--t-sm);
 }
@@ -3715,7 +3745,7 @@ button.protocolo {
   max-height: 260px;
   overflow: auto;
   margin: 0;
-  padding: 10px;
+  padding: 8px;
   border-radius: var(--r-sm);
   background: var(--concreto);
   font-size: var(--t-xs);
@@ -3735,8 +3765,8 @@ button.protocolo {
 
 .exp-inner {
   display: grid;
-  gap: 14px;
-  padding: 4px 18px 24px;
+  gap: 16px;
+  padding: 4px 16px 24px;
 }
 
 .exp-datas {
@@ -3756,7 +3786,7 @@ button.protocolo {
 .rs-grid {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
+  gap: 8px;
 }
 
 .rs-pick {
@@ -3779,9 +3809,9 @@ button.protocolo {
 }
 
 .rs-pick-on {
-  background: var(--gradiente);
-  box-shadow: inset 0 0 0 2px var(--grafite);
-  color: #fff;
+  background: var(--selecao);
+  box-shadow: inset 0 0 0 1px var(--selecao-borda);
+  color: var(--grafite-2);
 }
 
 .rs-pick-on strong {
@@ -3794,7 +3824,7 @@ button.protocolo {
 
 .exp-previa {
   border-top: 1px solid var(--linha);
-  padding-top: 10px;
+  padding-top: 8px;
 }
 
 .exp-previa summary {
@@ -3818,7 +3848,7 @@ button.protocolo {
 }
 
 .exp-tabela {
-  margin-top: 10px;
+  margin-top: 8px;
   overflow-x: auto;
   border-radius: var(--r-sm);
   box-shadow: inset 0 0 0 1px var(--linha);
@@ -3826,21 +3856,21 @@ button.protocolo {
 
 .exp-tabela table {
   border-collapse: collapse;
-  font-size: 0.6875rem;
+  font-size: var(--t-xs);
 }
 
 .exp-tabela th,
 .exp-tabela td {
   min-width: 90px;
   max-width: 220px;
-  padding: 6px 8px;
+  padding: 8px 8px;
   border-bottom: 1px solid var(--linha);
   text-align: left;
   vertical-align: top;
 }
 
 .exp-tabela th {
-  background: var(--gradiente);
+  background: var(--gradiente-acao);
   white-space: nowrap;
 }
 
@@ -3854,7 +3884,7 @@ button.protocolo {
   display: grid;
   justify-items: start;
   gap: 4px;
-  padding: 14px;
+  padding: 16px;
   border-radius: var(--r-md);
   box-shadow: inset 0 0 0 1px var(--linha);
   text-align: left;
@@ -3869,8 +3899,8 @@ button.protocolo {
 }
 
 .fmt-on {
-  background: var(--atencao-claro);
-  box-shadow: inset 0 0 0 2px var(--grafite);
+  background: var(--selecao);
+  box-shadow: inset 0 0 0 1px var(--selecao-borda);
   color: var(--grafite-2);
 }
 
@@ -3913,7 +3943,7 @@ button.protocolo {
 .paper-inner .doc-btns .btn {
   min-height: 48px;
   padding: 0 8px;
-  gap: 6px;
+  gap: 8px;
   font-size: var(--t-sm);
   background: var(--papel);
 }
@@ -3928,8 +3958,8 @@ button.protocolo {
 .rs-badge-mini {
   min-width: 36px;
   height: 20px;
-  padding: 0 5px;
-  font-size: 0.625rem;
+  padding: 0 4px;
+  font-size: var(--t-xs);
   border-radius: 5px;
   vertical-align: 1px;
 }
@@ -3940,7 +3970,7 @@ button.protocolo {
 
 .eq-hist-reg {
   text-align: left;
-  padding-top: 5px;
+  padding-top: 4px;
 }
 
 .eq-hist-inspecao .mov-ico {
@@ -3962,7 +3992,7 @@ button.protocolo {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .scanner-hint svg {
@@ -3986,13 +4016,13 @@ button.protocolo {
 
 .eq-botoes .btn {
   min-height: 48px;
-  padding: 0 10px;
+  padding: 0 8px;
   font-size: var(--t-sm);
 }
 
 .qr-panel {
   display: flex !important;
-  gap: 14px;
+  gap: 16px;
   align-items: center;
 }
 
@@ -4015,7 +4045,7 @@ button.protocolo {
 
 .qr-info {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
 .qr-btns {
@@ -4026,5 +4056,5 @@ button.protocolo {
 .qr-btns .chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }

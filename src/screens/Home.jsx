@@ -23,6 +23,23 @@ export default function Home() {
   const abertos = todos.filter((r) => !finalizado(r))
   const assinar = paraAssinar(todos, eu.nome).length
 
+  const ATALHOS = [
+    { tela: 'alerts', params: { aba: 'pendencias' }, nome: 'Avisos e pendências', Icone: Bell, n: pendencias.length + avisos.length },
+    {
+      tela: 'registros',
+      nome: 'Registros',
+      Icone: FolderOpen,
+      desc:
+        abertos.length === 0
+          ? 'Nada pendente'
+          : `${abertos.length} ${abertos.length === 1 ? 'pendente' : 'pendentes'}${assinar ? `, ${assinar} aguardando você` : ''}`,
+    },
+    { tela: 'equipamentos', nome: 'Equipamentos', Icone: Wrench },
+    { tela: 'planta', nome: 'Planta', Icone: MapIcon },
+    { tela: 'manutencoes', nome: 'Manutenções', Icone: CalendarClock, n: criticas },
+    { tela: 'company', nome: 'Empresa', Icone: Building2 },
+  ]
+
   return (
     <div className="screen home">
       <motion.div className="home-inner" variants={LISTA} initial="hidden" animate="show">
@@ -80,51 +97,6 @@ export default function Home() {
           </span>
         </motion.button>
 
-        <div className="tile-row">
-          <motion.button
-            type="button"
-            variants={ITEM}
-            whileTap={TAP}
-            className="tile tile-plain"
-            onClick={() => nav.push('alerts', { aba: 'pendencias' })}
-          >
-            <span className="tile-icon">
-              <Bell size={24} />
-              <span className="badge">{pendencias.length + avisos.length}</span>
-            </span>
-            <span className="tile-title-sm">Avisos e pendências</span>
-          </motion.button>
-
-          <motion.button
-            type="button"
-            variants={ITEM}
-            whileTap={TAP}
-            className="tile tile-plain"
-            onClick={() => nav.push('company')}
-          >
-            <span className="tile-icon">
-              <Building2 size={24} />
-            </span>
-            <span className="tile-title-sm">Empresa</span>
-          </motion.button>
-        </div>
-
-        <motion.div variants={ITEM} className="mini-row">
-          {[
-            ['planta', 'Planta', MapIcon, null],
-            ['equipamentos', 'Equipamentos', Wrench, null],
-            ['manutencoes', 'Manutenções', CalendarClock, criticas || null],
-          ].map(([tela, nome, Icone, n]) => (
-            <motion.button key={tela} type="button" whileTap={TAP} className="mini-tile" onClick={() => nav.push(tela)}>
-              <span className="tile-icon">
-                <Icone size={22} />
-                {n && <span className="badge">{n}</span>}
-              </span>
-              <span>{nome}</span>
-            </motion.button>
-          ))}
-        </motion.div>
-
         <motion.button
           type="button"
           variants={ITEM}
@@ -132,33 +104,31 @@ export default function Home() {
           className="tile tile-incident"
           onClick={() => nav.push('registro', {}, 'modal')}
         >
-          <ClipboardPen size={28} />
+          <ClipboardPen size={24} />
           <span className="tile-text">
             <span className="tile-title-sm">Novo registro</span>
             <span className="tile-desc">Anomalia, manutenção, ocorrência e outros</span>
           </span>
-        </motion.button>
-
-        <motion.button
-          type="button"
-          variants={ITEM}
-          whileTap={TAP}
-          className="tile tile-registros"
-          onClick={() => nav.push('registros')}
-        >
-          <span className="tile-icon">
-            <FolderOpen size={24} />
-          </span>
-          <span className="tile-text">
-            <span className="tile-title-sm">Registros</span>
-            <span className="tile-desc">
-              {abertos.length === 0
-                ? 'Nada pendente'
-                : `${abertos.length} ${abertos.length === 1 ? 'pendente' : 'pendentes'}${assinar ? `, ${assinar} aguardando você` : ''}`}
-            </span>
-          </span>
           <ChevronRight size={20} style={{ marginLeft: 'auto' }} />
         </motion.button>
+
+        <motion.ul variants={ITEM} className="menu">
+          {ATALHOS.map(({ tela, params, nome, desc, Icone, n }) => (
+            <li key={tela}>
+              <button type="button" className="menu-row" onClick={() => nav.push(tela, params)}>
+                <span className="tile-icon">
+                  <Icone size={20} />
+                  {n > 0 && <span className="badge">{n}</span>}
+                </span>
+                <span className="menu-text">
+                  <span className="menu-title">{nome}</span>
+                  {desc && <span className="muted small">{desc}</span>}
+                </span>
+                <ChevronRight size={18} className="menu-chevron" />
+              </button>
+            </li>
+          ))}
+        </motion.ul>
 
         <motion.section variants={ITEM} className="home-next">
           <h2 className="section-title">Próximo aviso</h2>

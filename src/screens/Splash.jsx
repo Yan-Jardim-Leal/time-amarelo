@@ -3,9 +3,9 @@ import { motion, stagger, useAnimate } from 'motion/react'
 import { TRI_PATH } from '../components/SignalMark'
 
 /*
- * Intro: a placa de atenção é "pintada" em traço amarelo sobre fundo escuro,
+ * Intro: a placa de atenção é "pintada" em traço laranja sobre fundo branco,
  * o ponto de exclamação cai no lugar, a placa pisca duas vezes como um giroflex
- * e o amarelo inunda a tela a partir dela (revelação circular, como o splash do Android 12).
+ * e o gradiente da marca inunda a tela a partir dela (revelação circular, como o splash do Android 12).
  * O nome entra letra por letra. Depois a marca viaja até o topo do login (elemento compartilhado).
  */
 
@@ -19,7 +19,7 @@ export default function Splash({ onDone }) {
     const seq = animate([
       ['.tri-draw', { pathLength: [0, 1] }, { duration: 0.9, ease: [0.65, 0, 0.35, 1] }],
       ['.tri-fill', { opacity: [0, 1] }, { duration: 0.25 }],
-      // O traço amarelo some para deixar aparecer o contorno escuro da placa
+      // O traço laranja some para deixar aparecer o contorno escuro da placa
       ['.tri-draw', { opacity: [1, 0] }, { duration: 0.25, at: '<' }],
       ['.bang', { scaleY: [0, 1] }, { type: 'spring', stiffness: 600, damping: 18, at: '-0.05' }],
       ['.dot', { scale: [0, 1] }, { type: 'spring', stiffness: 700, damping: 14, at: '-0.15' }],
