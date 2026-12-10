@@ -14,7 +14,7 @@ export default function SignalMark({ size = 56, className }) {
       <defs>
         <linearGradient id="sinal-grad" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#ff751f" />
-          <stop offset="1" stopColor="#9d0000" />
+          <stop offset="1" stopColor="#ad1010" />
         </linearGradient>
       </defs>
       <path
