@@ -1,8 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Bell, Building2, ChevronRight, ClipboardPen, FolderOpen, QrCode } from 'lucide-react'
+import { Bell, Building2, CalendarClock, ChevronRight, ClipboardPen, FolderOpen, Map as MapIcon, QrCode, Wrench } from 'lucide-react'
 import { useNav } from '../lib/navigation'
 import { finalizado, paraAssinar, useRegistros } from '../lib/registros-store'
-import { avisos, empresa, iniciais, pendencias, primeiroNome } from '../data/mock'
+import { avisos, empresa, iniciais, primeiroNome } from '../data/mock'
+import { pendenciasDe, useElementos } from '../lib/elementos-store'
 import { usePerfil } from '../lib/perfil'
 
 // Entrada orquestrada só na primeira vez que a home aparece.
@@ -15,6 +16,7 @@ const TAP = { scale: 0.97 }
 
 export default function Home() {
   const nav = useNav()
+  const pendencias = pendenciasDe(useElementos())
   const criticas = pendencias.filter((p) => p.nivel === 'critico').length
   const eu = usePerfil()
   const todos = useRegistros()
@@ -56,8 +58,8 @@ export default function Home() {
         >
           <span className={criticas ? 'status-dot status-dot-red' : 'status-dot'} />
           <span>
-            <strong>{pendencias.length} pendências</strong>
-            {criticas > 0 && `, ${criticas} vencida`}
+            <strong>{pendencias.length} {pendencias.length === 1 ? "pendência" : "pendências"}</strong>
+            {criticas > 0 && `, ${criticas} ${criticas === 1 ? "vencida" : "vencidas"}`}
           </span>
           <ChevronRight size={18} style={{ marginLeft: 'auto' }} />
         </motion.button>
@@ -106,6 +108,22 @@ export default function Home() {
             <span className="tile-title-sm">Empresa</span>
           </motion.button>
         </div>
+
+        <motion.div variants={ITEM} className="mini-row">
+          {[
+            ['planta', 'Planta', MapIcon, null],
+            ['equipamentos', 'Equipamentos', Wrench, null],
+            ['manutencoes', 'Manutenções', CalendarClock, criticas || null],
+          ].map(([tela, nome, Icone, n]) => (
+            <motion.button key={tela} type="button" whileTap={TAP} className="mini-tile" onClick={() => nav.push(tela)}>
+              <span className="tile-icon">
+                <Icone size={22} />
+                {n && <span className="badge">{n}</span>}
+              </span>
+              <span>{nome}</span>
+            </motion.button>
+          ))}
+        </motion.div>
 
         <motion.button
           type="button"

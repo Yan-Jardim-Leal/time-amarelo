@@ -8,15 +8,15 @@ export const empresa = {
   responsavel: 'Carla Menezes',
   avcb: { numero: 'AVCB 0457/2025', validade: '2027-03-18' },
   brigada: [
-    { nome: 'Carla Menezes', papel: 'Coordenadora da brigada' },
-    { nome: 'Rafael Souza', papel: 'Brigadista, turno A' },
-    { nome: 'Juliana Prado', papel: 'Brigadista, turno B' },
-    { nome: 'Diego Ramos', papel: 'Brigadista, turno C' },
+    { nome: 'Carla Menezes', papel: 'Coordenadora da brigada', email: 'carla.menezes@ribeira.example' },
+    { nome: 'Rafael Souza', papel: 'Brigadista, turno A', email: 'rafael.souza@ribeira.example' },
+    { nome: 'Juliana Prado', papel: 'Brigadista, turno B', email: 'juliana.prado@ribeira.example' },
+    { nome: 'Diego Ramos', papel: 'Brigadista, turno C', email: 'diego.ramos@ribeira.example' },
   ],
 }
 
 // Perfis que podem entrar no app e assinar registros
-export const perfis = [{ nome: 'Marina Alves', papel: 'Técnica de segurança' }, ...empresa.brigada]
+export const perfis = [{ nome: 'Marina Alves', papel: 'Técnica de segurança', email: 'marina.alves@ribeira.example' }, ...empresa.brigada]
 
 export function iniciais(nome) {
   return nome
@@ -30,7 +30,8 @@ export function primeiroNome(nome) {
   return nome.split(' ')[0]
 }
 
-// Cadastro de equipamentos e instalações. status: 'ok' | 'pendente' | 'vencido'
+// Cadastro inicial de equipamentos e instalações (copiado para src/lib/elementos-store.js,
+// onde passa a ser editável). status: 'ok' | 'pendente' | 'vencido'
 const eq = (id, tipo, detalhe, andar, local, posicao, ultimaInspecao, proximaManutencao, status) => ({
   id,
   tipo,
@@ -71,43 +72,6 @@ export const instalacoes = [
   { id: 'IN-SIN', tipo: 'Sinalização', detalhe: 'Placas fotoluminescentes de rota de fuga', andar: '2º andar', local: 'Refeitório', posicao: 'rota até escada B' },
 ]
 
-export function acharItem(id) {
-  return [...equipamentos, ...instalacoes].find((e) => e.id === id)
-}
-
-export function ondeFica(item) {
-  return [item.andar, item.local, item.posicao].filter(Boolean).join(', ')
-}
-
-export const pendencias = [
-  {
-    id: 'p1',
-    nivel: 'critico',
-    titulo: 'Recarga vencida do extintor EX-033',
-    local: 'Almoxarifado',
-    prazo: 'Venceu em 30/11',
-    descricao:
-      'O extintor está fora da validade da recarga. Retire do posto, coloque um reserva no lugar e envie para a empresa de manutenção.',
-  },
-  {
-    id: 'p2',
-    nivel: 'atencao',
-    titulo: 'Recarga do extintor EX-014 vence em 5 dias',
-    local: 'Galpão 2, coluna C4',
-    prazo: 'Vence em 14/12',
-    descricao: 'Agende a recarga com a empresa de manutenção antes do vencimento.',
-  },
-  {
-    id: 'p3',
-    nivel: 'atencao',
-    titulo: 'Inspeção mensal do hidrante HD-03',
-    local: 'Pátio de carga, portão 1',
-    prazo: 'Até 21/12',
-    descricao:
-      'Confira mangueiras, esguicho, chave storz e se o abrigo está desobstruído e sinalizado.',
-  },
-]
-
 export const avisos = [
   {
     id: 'a1',
@@ -129,23 +93,6 @@ export const avisos = [
     descricao: 'O hidrante HD-07 foi instalado e já está cadastrado. Inclua na ronda mensal.',
   },
 ]
-
-export const tiposOcorrencia = [
-  'Princípio de incêndio',
-  'Equipamento danificado',
-  'Equipamento ausente',
-  'Rota de fuga obstruída',
-  'Vazamento',
-  'Outro',
-]
-
-export function acharEquipamento(codigo) {
-  const id = String(codigo || '')
-    .replace(/^SA:/i, '')
-    .trim()
-    .toUpperCase()
-  return equipamentos.find((e) => e.id === id)
-}
 
 export function formatarData(iso) {
   const [a, m, d] = iso.split('-')

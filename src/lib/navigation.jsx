@@ -31,7 +31,7 @@ export function useLayer() {
   return useContext(LayerContext)
 }
 
-export function Navigator({ screens, initial }) {
+export function Navigator({ screens, initial, children }) {
   const uid = useRef(0)
   const [stack, setStack] = useState([
     { key: 'root', name: initial, params: {}, presentation: 'root' },
@@ -70,6 +70,7 @@ export function Navigator({ screens, initial }) {
           )
         })}
       </AnimatePresence>
+      {children}
     </NavContext.Provider>
   )
 }

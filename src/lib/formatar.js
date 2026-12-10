@@ -39,6 +39,10 @@ export function valorCampo(campo, v) {
       return dataBR(v)
     case 'datetime':
       return dataHoraBR(v)
+    case 'prazo':
+      return dataBR(v)
+    case 'fotos':
+      return v.length ? `${v.length} ${v.length === 1 ? 'foto' : 'fotos'}` : ''
     case 'minutos':
       return `${v} min`
     case 'signature':

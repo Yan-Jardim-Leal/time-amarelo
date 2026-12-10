@@ -24,6 +24,24 @@ const INTERVENCAO = {
   acao: 'Concluir intervenção',
   campos: [pessoa('intervencao', 'Intervenção realizada')],
 }
+// Anomalias (RS 2 e RS 3): o relato diz o impacto e até quando resolver,
+// e a intervenção exige foto do que foi feito
+const IMPACTO = {
+  k: 'impacto',
+  tipo: 'opcoes',
+  rotulo: 'Impacto',
+  obrigatorio: true,
+  opcoes: [
+    { valor: 'Baixo', nota: 'Não compromete a segurança. Pode esperar a próxima manutenção.' },
+    { valor: 'Médio', nota: 'Reduz a proteção de uma área. Resolver em poucos dias.' },
+    { valor: 'Alto', nota: 'Deixa uma área sem proteção ou bloqueia a evacuação. Resolver já.' },
+  ],
+}
+const PRAZO = { k: 'prazo', tipo: 'prazo', rotulo: 'Prazo para ser feito', obrigatorio: true }
+const INTERVENCAO_FOTO = {
+  ...INTERVENCAO,
+  campos: [...INTERVENCAO.campos, { k: 'fotos', tipo: 'fotos', rotulo: 'Fotos do que foi feito', obrigatorio: true }],
+}
 const CUSTOS = {
   id: 'custos',
   nome: 'Custos',
@@ -204,17 +222,17 @@ export const RS = {
     titulo: 'Anomalia nas instalações',
     resumo: 'Descrição, impacto, data de deteção e duração da reparação.',
     alvo: 'instalacoes',
-    dica: 'Descreva a anomalia e o impacto (opcional).',
-    relato: [],
-    etapas: [INTERVENCAO, CUSTOS, RUBRICA],
+    dica: 'Descreva a anomalia (opcional).',
+    relato: [IMPACTO, PRAZO],
+    etapas: [INTERVENCAO_FOTO, CUSTOS, RUBRICA],
   },
   RS3: {
     titulo: 'Anomalia em equipamento',
     resumo: 'Equipamento, descrição, impacto, deteção e duração da reparação.',
     alvo: 'equipamentos',
-    dica: 'Descreva a anomalia e o impacto (opcional).',
-    relato: [],
-    etapas: [INTERVENCAO, CUSTOS, RUBRICA],
+    dica: 'Descreva a anomalia (opcional).',
+    relato: [IMPACTO, PRAZO],
+    etapas: [INTERVENCAO_FOTO, CUSTOS, RUBRICA],
   },
   RS4: {
     titulo: 'Manutenção nas instalações',

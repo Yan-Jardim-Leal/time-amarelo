@@ -2,7 +2,8 @@ import { motion } from 'motion/react'
 import { BookOpen, ChevronRight, LogOut, ShieldCheck } from 'lucide-react'
 import TopBar from '../components/TopBar'
 import { useApp } from '../lib/app-context'
-import { empresa, equipamentos, formatarData, iniciais } from '../data/mock'
+import { empresa, formatarData, iniciais } from '../data/mock'
+import { statusDe, useElementos } from '../lib/elementos-store'
 import { useNav } from '../lib/navigation'
 
 const CORES = { ok: 'var(--rota)', pendente: 'var(--sinal)', vencido: 'var(--extintor)' }
@@ -11,10 +12,11 @@ const NOMES = { ok: 'Em dia', pendente: 'Atenção', vencido: 'Vencido' }
 export default function Company() {
   const app = useApp()
   const nav = useNav()
+  const equipamentos = useElementos().filter((e) => e.categoria === 'equipamento')
   const total = equipamentos.length
   const contagem = ['ok', 'pendente', 'vencido'].map((s) => ({
     status: s,
-    n: equipamentos.filter((e) => e.status === s).length,
+    n: equipamentos.filter((e) => statusDe(e) === s).length,
   }))
 
   return (

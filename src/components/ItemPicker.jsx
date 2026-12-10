@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Check, ChevronDown, Search, X } from 'lucide-react'
-import { ondeFica } from '../data/mock'
+import { ondeFica } from '../lib/elementos-store'
 
 const ORDEM_ANDAR = ['Subsolo', 'Térreo', '1º andar', '2º andar', '3º andar']
 

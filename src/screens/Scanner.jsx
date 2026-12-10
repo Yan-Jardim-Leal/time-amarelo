@@ -5,7 +5,8 @@ import TopBar from '../components/TopBar'
 import BottomSheet from '../components/BottomSheet'
 import { useToast } from '../components/Toast'
 import { useNav } from '../lib/navigation'
-import { acharEquipamento, equipamentos, formatarData, ondeFica } from '../data/mock'
+import { formatarData } from '../data/mock'
+import { acharItem, ondeFica, statusDe, todosElementos } from '../lib/elementos-store'
 
 const STATUS = {
   ok: { texto: 'Em dia', classe: 'pill-ok' },
@@ -31,7 +32,7 @@ export default function Scanner() {
 
   const lido = useCallback(
     (codigo) => {
-      const achado = acharEquipamento(codigo)
+      const achado = acharItem(codigo)
       if (!achado) {
         toast('Este QR code não é de um equipamento cadastrado.', 'erro')
         return false
@@ -87,11 +88,12 @@ export default function Scanner() {
   }, [camera, equip, lido])
 
   function simular() {
-    const e = equipamentos[Math.floor(Math.random() * equipamentos.length)]
+    const lista = todosElementos().filter((x) => x.categoria === 'equipamento')
+    const e = lista[Math.floor(Math.random() * lista.length)]
     lido(`SA:${e.id}`)
   }
 
-  const status = equip && STATUS[equip.status]
+  const status = equip && STATUS[statusDe(equip)]
 
   return (
     <div className="screen scanner">

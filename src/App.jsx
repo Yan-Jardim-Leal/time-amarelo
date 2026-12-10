@@ -11,6 +11,12 @@ import Registro from './screens/Registro'
 import Registros from './screens/Registros'
 import RegistroDetalhe from './screens/RegistroDetalhe'
 import Perfil from './screens/Perfil'
+import Equipamentos from './screens/Equipamentos'
+import EquipamentoForm from './screens/EquipamentoForm'
+import Planta from './screens/Planta'
+import Manutencoes from './screens/Manutencoes'
+import ImportarQuantitativo from './screens/ImportarQuantitativo'
+import AlertasPopup from './components/AlertasPopup'
 import { Navigator } from './lib/navigation'
 import { AppContext } from './lib/app-context'
 import { ToastProvider } from './components/Toast'
@@ -26,6 +32,11 @@ const SCREENS = {
   registros: Registros,
   registroDetalhe: RegistroDetalhe,
   perfil: Perfil,
+  equipamentos: Equipamentos,
+  equipamentoForm: EquipamentoForm,
+  planta: Planta,
+  manutencoes: Manutencoes,
+  importarQuantitativo: ImportarQuantitativo,
 }
 
 // splash -> login -> tutorial (só no primeiro acesso) -> app
@@ -89,7 +100,9 @@ export default function App() {
                     exit={{ opacity: 0, scale: 0.96 }}
                     transition={{ type: 'spring', stiffness: 240, damping: 30 }}
                   >
-                    <Navigator screens={SCREENS} initial="home" />
+                    <Navigator screens={SCREENS} initial="home">
+                      <AlertasPopup />
+                    </Navigator>
                   </motion.div>
                 )}
               </AnimatePresence>

@@ -1,8 +1,9 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Paperclip, X } from 'lucide-react'
+import { Camera, Paperclip, X } from 'lucide-react'
 import SignaturePad from './SignaturePad'
-import { MOEDA } from '../data/registros'
+import { MOEDA, hoje } from '../data/registros'
+import { salvarFoto, useFoto } from '../lib/fotos'
 
 // Desenha um campo de formulário a partir da definição em src/data/registros.js
 export default function FormField({ campo, value, onChange, erro, idBase }) {
@@ -85,6 +86,29 @@ export default function FormField({ campo, value, onChange, erro, idBase }) {
       <div className="field">
         <label htmlFor={id}>{rotulo}</label>
         <SignaturePad id={id} value={value} onChange={onChange} />
+      </div>
+    )
+  }
+
+  if (campo.tipo === 'fotos') {
+    return <FotosField id={id} campo={campo} rotulo={rotulo} erro={erro} value={value || []} onChange={onChange} />
+  }
+
+  if (campo.tipo === 'prazo') {
+    return (
+      <div className={erro ? 'field field-erro' : 'field'}>
+        <label htmlFor={id}>{rotulo}</label>
+        <input id={id} className="input" type="date" min={hoje()} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
+        <div className="chips">
+          {[7, 15, 30].map((n) => {
+            const data = somarDias(n)
+            return (
+              <button key={n} type="button" className={value === data ? 'chip chip-on' : 'chip'} aria-pressed={value === data} onClick={() => onChange(data)}>
+                Em {n} dias
+              </button>
+            )
+          })}
+        </div>
       </div>
     )
   }
@@ -194,6 +218,72 @@ function Checklist({ campo, value, onChange }) {
         )
       })}
     </fieldset>
+  )
+}
+
+function somarDias(n) {
+  const d = new Date()
+  d.setDate(d.getDate() + n)
+  const p = (x) => String(x).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
+export function FotoThumb({ id, onRemover }) {
+  const url = useFoto(id)
+  return (
+    <motion.div className="foto" layout initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}>
+      {url ? <img src={url} alt="Foto anexada" /> : <span className="spinner spinner-sm" />}
+      {onRemover && (
+        <button type="button" className="foto-x" aria-label="Remover foto" onClick={onRemover}>
+          <X size={14} />
+        </button>
+      )}
+    </motion.div>
+  )
+}
+
+function FotosField({ id, campo, rotulo, erro, value, onChange }) {
+  const input = useRef(null)
+  const [carregando, setCarregando] = useState(0)
+
+  async function escolher(e) {
+    const arquivos = [...e.target.files]
+    e.target.value = ''
+    setCarregando(arquivos.length)
+    const ids = []
+    for (const f of arquivos) {
+      try {
+        ids.push(await salvarFoto(f))
+      } catch {
+        // arquivo que não é imagem: ignora
+      }
+    }
+    setCarregando(0)
+    if (ids.length) onChange([...value, ...ids])
+  }
+
+  return (
+    <div className={erro ? 'field field-erro' : 'field'}>
+      <span className="field-label">{rotulo}</span>
+      {(value.length > 0 || carregando > 0) && (
+        <div className="fotos">
+          <AnimatePresence initial={false}>
+            {value.map((f) => (
+              <FotoThumb key={f} id={f} onRemover={() => onChange(value.filter((x) => x !== f))} />
+            ))}
+          </AnimatePresence>
+          {carregando > 0 && (
+            <div className="foto">
+              <span className="spinner spinner-sm" />
+            </div>
+          )}
+        </div>
+      )}
+      <input id={id} ref={input} type="file" accept="image/*" capture="environment" multiple className="sr-only" onChange={escolher} aria-label={campo.rotulo} />
+      <button type="button" className="photo-btn" onClick={() => input.current.click()}>
+        <Camera size={20} /> {value.length ? 'Adicionar outra foto' : 'Tirar ou escolher foto'}
+      </button>
+    </div>
   )
 }
 

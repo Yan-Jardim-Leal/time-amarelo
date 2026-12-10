@@ -3,7 +3,9 @@ import { AnimatePresence, LayoutGroup, motion, useAnimate } from 'motion/react'
 import { Check, FileDown, Paperclip, PenLine, Printer, Send, UserRound } from 'lucide-react'
 import TopBar from '../components/TopBar'
 import Fluxo from '../components/Fluxo'
-import FormField from '../components/FormField'
+import Movimentacoes from '../components/Movimentacoes'
+import Prazo from '../components/Prazo'
+import FormField, { FotoThumb } from '../components/FormField'
 import SignaturePad from '../components/SignaturePad'
 import { useToast } from '../components/Toast'
 import {
@@ -20,7 +22,8 @@ import {
 import { usePerfil } from '../lib/perfil'
 import { exportarPDF, imprimir } from '../lib/pdf'
 import { dataBR, dataHoraBR, linhasCampo } from '../lib/formatar'
-import { acharItem, iniciais, ondeFica, perfis, primeiroNome } from '../data/mock'
+import { iniciais, perfis, primeiroNome } from '../data/mock'
+import { acharItem, ondeFica } from '../lib/elementos-store'
 import { RS, camposFaltando, rotuloRS, termos, valoresIniciais } from '../data/registros'
 
 const OBS = { k: 'obs', tipo: 'textarea', rotulo: 'Observações', placeholder: 'Opcional' }
@@ -66,6 +69,8 @@ export default function RegistroDetalhe({ codigo }) {
             </AnimatePresence>
           </div>
         </header>
+
+        {reg.relato.valores.prazo && <Prazo reg={reg} />}
 
         <Fluxo etapas={etapas} atual={reg.atual} />
 
@@ -134,6 +139,11 @@ export default function RegistroDetalhe({ codigo }) {
             </motion.li>
           </ol>
         </LayoutGroup>
+
+        <details className="mov-box">
+          <summary className="section-title">Movimentações do documento ({(reg.eventos || []).length})</summary>
+          <Movimentacoes codigo={reg.codigo} />
+        </details>
       </div>
     </div>
   )
@@ -429,6 +439,15 @@ function Historico({ nome, campos = [], dados, extra, assinantes, termo }) {
           ))}
         </dl>
       )}
+      {campos
+        .filter((c) => c.tipo === 'fotos' && dados.valores?.[c.k]?.length)
+        .map((c) => (
+          <div key={c.k} className="fotos">
+            {dados.valores[c.k].map((f) => (
+              <FotoThumb key={f} id={f} />
+            ))}
+          </div>
+        ))}
       {assinantes && (
         <ul className="hist-sigs">
           {assinantes.map((a) => (

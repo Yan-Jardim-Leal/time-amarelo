@@ -1,6 +1,7 @@
 import { RS, rotuloRS, termos } from '../data/registros'
-import { acharItem, ondeFica } from '../data/mock'
-import { etapaAtual, etapasDe, finalizado } from './registros-store'
+import { acharItem, ondeFica } from './elementos-store'
+import { etapaAtual, etapasDe, finalizado, registrarEvento } from './registros-store'
+import { fotoDataURL } from './fotos'
 import { perfilAtivo } from './perfil'
 import { dataBR, dataHoraBR, linhasCampo } from './formatar'
 
@@ -74,6 +75,23 @@ async function montar(reg) {
     y += h + 1.5
   }
 
+  // Fotos em linha, quatro por linha
+  const fotos = async (ids) => {
+    const lado = (L - 9) / 4
+    for (let i = 0; i < ids.length; i++) {
+      const url = await fotoDataURL(ids[i]).catch(() => null)
+      if (!url) continue
+      const col = i % 4
+      if (col === 0) quebra(lado + 3)
+      try {
+        doc.addImage(url, 'JPEG', M + col * (lado + 3), y, lado, lado, undefined, 'FAST')
+      } catch {
+        // foto ilegível: pula
+      }
+      if (col === 3 || i === ids.length - 1) y += lado + 3
+    }
+  }
+
   /* Cabeçalho com a faixa de sinalização */
   doc.setFillColor(...AMARELO)
   doc.rect(0, 0, 210, 24, 'F')
@@ -114,6 +132,7 @@ async function montar(reg) {
     secao(e.nome)
     linha('Registrado', `${dataHoraBR(d.em)}, por ${d.por}`)
     for (const c of e.campos) for (const [k, v] of linhasCampo(c, d.valores?.[c.k])) linha(k, v)
+    for (const c of e.campos.filter((x) => x.tipo === 'fotos')) await fotos(d.valores?.[c.k] || [])
     linha('Observações', d.obs)
     linha('Anexos', d.anexos?.join(', '))
   }
@@ -176,10 +195,12 @@ async function montar(reg) {
 export async function exportarPDF(reg) {
   const doc = await montar(reg)
   doc.save(`${reg.codigo}.pdf`)
+  registrarEvento(reg.codigo, 'documento', 'PDF exportado.')
 }
 
 export async function imprimir(reg) {
   const doc = await montar(reg)
+  registrarEvento(reg.codigo, 'documento', 'Documento enviado para impressão.')
   doc.autoPrint()
   const url = doc.output('bloburl')
   // Celulares não imprimem PDF dentro de iframe: abre numa aba e o sistema oferece imprimir

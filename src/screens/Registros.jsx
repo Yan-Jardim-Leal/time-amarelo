@@ -3,6 +3,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { ChevronRight, ClipboardPen } from 'lucide-react'
 import TopBar from '../components/TopBar'
 import Fluxo from '../components/Fluxo'
+import Movimentacoes from '../components/Movimentacoes'
+import Prazo from '../components/Prazo'
 import { useNav } from '../lib/navigation'
 import { etapaAtual, etapasDe, finalizado, resumoItens, useRegistros } from '../lib/registros-store'
 import { haQuanto } from '../lib/formatar'
@@ -40,17 +42,18 @@ export default function Registros({ aba: abaInicial = 'pendentes' }) {
         }
       />
 
-      <div className="segmented" role="tablist">
+      <div className="segmented segmented-3" role="tablist">
         {[
           ['pendentes', 'Pendentes', pendentes.length],
           ['finalizados', 'Finalizados', finalizados.length],
+          ['historico', 'Histórico', null],
         ].map(([id, nome, n]) => (
           <button key={id} type="button" role="tab" aria-selected={aba === id} className="seg-btn" onClick={() => setAba(id)}>
             {aba === id && (
               <motion.span layoutId="reg-pill" className="seg-pill" transition={{ type: 'spring', stiffness: 450, damping: 36 }} />
             )}
             <span className="seg-label">
-              {nome} <span className="seg-count">{n}</span>
+              {nome} {n !== null && <span className="seg-count">{n}</span>}
             </span>
           </button>
         ))}
@@ -81,7 +84,13 @@ export default function Registros({ aba: abaInicial = 'pendentes' }) {
         )}
       </AnimatePresence>
 
-      <ul className="reg-list">
+      {aba === 'historico' && (
+        <div className="reg-hist">
+          <Movimentacoes />
+        </div>
+      )}
+
+      {aba !== 'historico' && <ul className="reg-list">
         <AnimatePresence initial={false} mode="popLayout">
           {lista.map((r, i) => {
             const etapa = etapaAtual(r)
@@ -105,6 +114,7 @@ export default function Registros({ aba: abaInicial = 'pendentes' }) {
                     )}
                   </div>
                   <strong className="reg-title">{RS[r.rs].titulo}</strong>
+                  {r.relato.valores.prazo && <Prazo reg={r} />}
                   <span className="reg-desc">{resumoItens(r)}</span>
                   <Fluxo etapas={etapasDe(r)} atual={r.atual} compacto />
                   <span className="reg-meta">
@@ -118,9 +128,9 @@ export default function Registros({ aba: abaInicial = 'pendentes' }) {
             )
           })}
         </AnimatePresence>
-      </ul>
+      </ul>}
 
-      {lista.length === 0 && (
+      {aba !== 'historico' && lista.length === 0 && (
         <div className="reg-empty">
           <p>{aba === 'pendentes' ? 'Nenhum registro pendente.' : 'Nenhum registro finalizado ainda.'}</p>
           <button type="button" className="btn btn-primary" onClick={() => nav.push('registro', {}, 'modal')}>

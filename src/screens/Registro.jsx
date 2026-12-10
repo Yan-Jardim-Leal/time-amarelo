@@ -18,7 +18,7 @@ import ItemPicker from '../components/ItemPicker'
 import Fluxo from '../components/Fluxo'
 import { useLayer, useNav } from '../lib/navigation'
 import { criarRegistro, etapasDe } from '../lib/registros-store'
-import { acharItem, equipamentos, instalacoes, ondeFica } from '../data/mock'
+import { acharItem, ondeFica, useElementos } from '../lib/elementos-store'
 import { PERGUNTAS, RS, camposFaltando, rotuloRS, valoresIniciais } from '../data/registros'
 
 /*
@@ -323,11 +323,13 @@ function CabecalhoRS({ rs, subtitulo }) {
 
 function EscolherItens({ rs, selecionados, onChange, onContinuar }) {
   const ehEquip = RS[rs].alvo === 'equipamentos'
+  const todos = useElementos()
+  const itens = todos.filter((e) => e.categoria === (ehEquip ? 'equipamento' : 'instalacao'))
   const n = selecionados.length
   return (
     <div className="quiz-pad">
       <CabecalhoRS rs={rs} subtitulo={ehEquip ? 'Quais equipamentos ou sistemas?' : 'Quais instalações?'} />
-      <ItemPicker itens={ehEquip ? equipamentos : instalacoes} selecionados={selecionados} onChange={onChange} />
+      <ItemPicker itens={itens} selecionados={selecionados} onChange={onChange} />
       <div className="quiz-footer">
         <motion.button type="button" className="btn btn-primary" whileTap={{ scale: 0.97 }} disabled={n === 0} onClick={onContinuar}>
           {n === 0 ? 'Escolha ao menos um' : `Continuar com ${n} ${n === 1 ? 'item' : 'itens'}`}
@@ -418,6 +420,7 @@ function Relato({ rs, itens, valores, onChange, onAlterarItens, onEnviar }) {
 /* ---------- Ocorrência: equipamentos usados ---------- */
 
 function EscolherUsados({ selecionados, onChange, onContinuar }) {
+  const equipamentos = useElementos().filter((e) => e.categoria === 'equipamento')
   const n = selecionados.length
   return (
     <div className="quiz-pad">

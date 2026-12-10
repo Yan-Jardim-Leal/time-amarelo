@@ -2,12 +2,9 @@ import { useState } from 'react'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { ChevronDown, MapPin } from 'lucide-react'
 import TopBar from '../components/TopBar'
-import { avisos, pendencias } from '../data/mock'
+import { avisos } from '../data/mock'
+import { pendenciasDe, useElementos } from '../lib/elementos-store'
 
-const ABAS = [
-  { id: 'pendencias', nome: 'Pendências', itens: pendencias },
-  { id: 'avisos', nome: 'Avisos', itens: avisos },
-]
 
 const LISTA = { hidden: {}, show: { transition: { staggerChildren: 0.05 } } }
 const ITEM = {
@@ -16,6 +13,11 @@ const ITEM = {
 }
 
 export default function Alerts({ aba: abaInicial = 'pendencias' }) {
+  const pendencias = pendenciasDe(useElementos())
+  const ABAS = [
+    { id: 'pendencias', nome: 'Pendências', itens: pendencias },
+    { id: 'avisos', nome: 'Avisos', itens: avisos },
+  ]
   const [aba, setAba] = useState(abaInicial)
   const [aberto, setAberto] = useState(null)
   const atual = ABAS.find((a) => a.id === aba)

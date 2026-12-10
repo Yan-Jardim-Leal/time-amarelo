@@ -1,0 +1,218 @@
+import { useState } from 'react'
+import { AnimatePresence, motion, useAnimate } from 'motion/react'
+import { MapPin, Trash2 } from 'lucide-react'
+import TopBar from '../components/TopBar'
+import { useToast } from '../components/Toast'
+import { AlertasEditor, PerfisChips, rotuloDias } from '../components/AlertasEditor'
+import { useNav } from '../lib/navigation'
+import {
+  acharItem,
+  andaresDe,
+  removerElemento,
+  salvarElemento,
+  somarMeses,
+  useConfigAlertas,
+  useElementos,
+} from '../lib/elementos-store'
+import { hoje } from '../data/registros'
+
+const PERIODOS = [1, 3, 6, 12, 24, 60]
+
+export default function EquipamentoForm({ id, categoria = 'equipamento' }) {
+  const nav = useNav()
+  const toast = useToast()
+  const todos = useElementos()
+  const config = useConfigAlertas()
+  const existente = id ? acharItem(id) : null
+  const [v, setV] = useState(
+    () =>
+      existente || {
+        id: '',
+        categoria,
+        tipo: '',
+        detalhe: '',
+        andar: '',
+        local: '',
+        posicao: '',
+        ultimaInspecao: hoje(),
+        periodicidade: 12,
+        proximaManutencao: somarMeses(hoje(), 12),
+        responsaveis: [],
+        alertas: null,
+        planta: null,
+      },
+  )
+  // A próxima data acompanha última + periodicidade até a pessoa mudá-la à mão
+  const [proxManual, setProxManual] = useState(!!existente)
+  const [erros, setErros] = useState([])
+  const [confirmar, setConfirmar] = useState(false)
+  const [scope, animate] = useAnimate()
+
+  const ehEquip = v.categoria === 'equipamento'
+  const mesmos = todos.filter((e) => e.categoria === v.categoria)
+  const tipos = [...new Set(mesmos.map((e) => e.tipo))].sort()
+  const andares = andaresDe(todos)
+  const locais = [...new Set(todos.filter((e) => !v.andar || e.andar === v.andar).map((e) => e.local))].sort()
+
+  function mudar(campo, valor) {
+    setV((s) => {
+      const n = { ...s, [campo]: valor }
+      if (!proxManual && (campo === 'ultimaInspecao' || campo === 'periodicidade') && n.ultimaInspecao) {
+        n.proximaManutencao = somarMeses(n.ultimaInspecao, n.periodicidade)
+      }
+      return n
+    })
+    if (erros.includes(campo)) setErros((e) => e.filter((x) => x !== campo))
+  }
+
+  function salvar() {
+    const codigo = v.id.trim().toUpperCase()
+    const faltando = ['id', 'tipo', 'andar', 'local'].filter((k) => !String(v[k] || '').trim())
+    const duplicado = codigo && codigo !== existente?.id && todos.some((e) => e.id.toUpperCase() === codigo)
+    if (duplicado) faltando.push('id')
+    setErros(faltando)
+    if (faltando.length) {
+      animate(scope.current, { x: [0, -10, 8, -5, 3, 0] }, { duration: 0.35 })
+      toast(duplicado ? `Já existe um item com o código ${codigo}.` : 'Preencha os campos marcados.', 'erro')
+      return
+    }
+    // Mudou de andar: a posição antiga na planta não vale mais
+    const planta = existente && existente.andar !== v.andar ? null : v.planta
+    salvarElemento({ ...v, id: codigo, tipo: v.tipo.trim(), local: v.local.trim(), andar: v.andar.trim(), planta }, existente?.id)
+    toast(existente ? `${codigo} atualizado.` : `${codigo} cadastrado.`)
+    nav.pop()
+  }
+
+  function excluir() {
+    if (!confirmar) return setConfirmar(true)
+    removerElemento(existente.id)
+    toast(`${existente.id} excluído.`)
+    nav.pop()
+  }
+
+  const campo = (k, rotulo, props = {}) => (
+    <div className={erros.includes(k) ? 'field field-erro' : 'field'}>
+      <label htmlFor={`eq-${k}`}>
+        {rotulo}
+        {props.obrigatorio && <span className="req"> (obrigatório)</span>}
+      </label>
+      <input
+        id={`eq-${k}`}
+        className="input"
+        value={v[k] ?? ''}
+        list={props.lista ? `eq-${k}-lista` : undefined}
+        placeholder={props.placeholder}
+        type={props.tipo || 'text'}
+        onChange={(e) => mudar(k, e.target.value)}
+      />
+      {props.lista && (
+        <datalist id={`eq-${k}-lista`}>
+          {props.lista.map((o) => (
+            <option key={o} value={o} />
+          ))}
+        </datalist>
+      )}
+    </div>
+  )
+
+  return (
+    <div className="screen eq-form">
+      <TopBar title={existente ? existente.id : ehEquip ? 'Novo equipamento' : 'Nova instalação'} />
+
+      <div className="eq-form-inner" ref={scope}>
+        {!existente && (
+          <div className="segmented segmented-inline" role="tablist">
+            {[
+              ['equipamento', 'Equipamento'],
+              ['instalacao', 'Instalação'],
+            ].map(([c, nome]) => (
+              <button key={c} type="button" role="tab" aria-selected={v.categoria === c} className="seg-btn" onClick={() => mudar('categoria', c)}>
+                {v.categoria === c && <motion.span layoutId="eqf-pill" className="seg-pill" transition={{ type: 'spring', stiffness: 450, damping: 36 }} />}
+                <span className="seg-label">{nome}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        <section className="panel">
+          <h3 className="section-title">Identificação</h3>
+          {campo('id', 'Código', { obrigatorio: true, placeholder: ehEquip ? 'Ex.: EX-060' : 'Ex.: IN-SPK3' })}
+          {campo('tipo', 'Tipo', { obrigatorio: true, lista: tipos, placeholder: ehEquip ? 'Ex.: Extintor' : 'Ex.: Hidráulica' })}
+          {campo('detalhe', 'Descrição', { placeholder: ehEquip ? 'Ex.: Pó químico ABC, 6 kg' : 'Ex.: Sprinklers do galpão 3' })}
+        </section>
+
+        <section className="panel">
+          <h3 className="section-title">Onde fica</h3>
+          {campo('andar', 'Andar', { obrigatorio: true, lista: andares, placeholder: 'Ex.: Térreo' })}
+          {campo('local', 'Local', { obrigatorio: true, lista: locais, placeholder: 'Ex.: Galpão 2' })}
+          {campo('posicao', 'Posição', { placeholder: 'Ex.: coluna C4' })}
+          {existente && (
+            <button type="button" className="btn btn-ghost" onClick={() => nav.push('planta', { andar: existente.andar, colocar: existente.id })}>
+              <MapPin size={18} /> {existente.planta ? 'Mudar posição na planta' : 'Marcar na planta'}
+            </button>
+          )}
+        </section>
+
+        <section className="panel">
+          <h3 className="section-title">Manutenção periódica</h3>
+          {campo('ultimaInspecao', 'Última manutenção', { tipo: 'date' })}
+          <fieldset className="field">
+            <legend className="field-label">A cada</legend>
+            <div className="chips">
+              {PERIODOS.map((m) => (
+                <button key={m} type="button" className={Number(v.periodicidade) === m ? 'chip chip-on' : 'chip'} onClick={() => mudar('periodicidade', m)}>
+                  {m === 1 ? '1 mês' : m % 12 === 0 ? `${m / 12} ${m === 12 ? 'ano' : 'anos'}` : `${m} meses`}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <div className="field">
+            <label htmlFor="eq-proximaManutencao">Próxima manutenção</label>
+            <input
+              id="eq-proximaManutencao"
+              className="input"
+              type="date"
+              value={v.proximaManutencao || ''}
+              onChange={(e) => {
+                setProxManual(true)
+                mudar('proximaManutencao', e.target.value)
+              }}
+            />
+          </div>
+        </section>
+
+        <section className="panel">
+          <h3 className="section-title">Alertas</h3>
+          <label className="toggle">
+            <input type="checkbox" checked={v.alertas === null} onChange={(e) => mudar('alertas', e.target.checked ? null : [...config.dias])} />
+            <span>
+              <strong>Usar o padrão</strong>
+              <span>{config.dias.length ? config.dias.map((d) => rotuloDias(d)).join(', ') + ' antes' : 'Sem avisos'}</span>
+            </span>
+          </label>
+          <AnimatePresence initial={false}>
+            {v.alertas !== null && (
+              <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="collapse">
+                <AlertasEditor dias={v.alertas} onChange={(d) => mudar('alertas', d)} />
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <div className="field">
+            <span className="field-label">Responsáveis que recebem o aviso</span>
+            <PerfisChips selecionados={v.responsaveis} onChange={(r) => mudar('responsaveis', r)} />
+            <span className="panel-muted">{v.responsaveis.length ? '' : `Ninguém marcado: avisa ${config.responsaveis.join(' e ')}.`}</span>
+          </div>
+        </section>
+
+        <motion.button type="button" className="btn btn-primary" whileTap={{ scale: 0.97 }} onClick={salvar}>
+          {existente ? 'Salvar alterações' : 'Cadastrar'}
+        </motion.button>
+        {existente && (
+          <button type="button" className={confirmar ? 'btn btn-red' : 'btn btn-ghost btn-danger-text'} onClick={excluir}>
+            <Trash2 size={18} /> {confirmar ? `Toque de novo para excluir ${existente.id}` : 'Excluir'}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
