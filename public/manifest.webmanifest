@@ -1,6 +1,6 @@
 {
-  "name": "Registos SCIE",
-  "short_name": "Registos",
+  "name": "Vigora · Registos SCIE",
+  "short_name": "Vigora",
   "description": "Registos de segurança contra incêndio (RS1 a RS10) do seu espaço.",
   "lang": "pt-PT",
   "start_url": "./",
