@@ -5,31 +5,46 @@ import Login from './screens/Login'
 import Tutorial from './screens/Tutorial'
 import Home from './screens/Home'
 import Scanner from './screens/Scanner'
-import Pendencias from './screens/Pendencias'
-import Pendencia from './screens/Pendencia'
-import Registo from './screens/Registo'
+import Alerts from './screens/Alerts'
 import Company from './screens/Company'
+import Registro from './screens/Registro'
+import Registros from './screens/Registros'
+import RegistroDetalhe from './screens/RegistroDetalhe'
+import Perfil from './screens/Perfil'
+import Equipamentos from './screens/Equipamentos'
+import EquipamentoForm from './screens/EquipamentoForm'
+import Planta from './screens/Planta'
+import Manutencoes from './screens/Manutencoes'
+import ImportarQuantitativo from './screens/ImportarQuantitativo'
+import Exportar from './screens/Exportar'
+import AlertasPopup from './components/AlertasPopup'
 import { Navigator } from './lib/navigation'
 import { AppContext } from './lib/app-context'
 import { ToastProvider } from './components/Toast'
 import { storage } from './lib/storage'
-import { DadosProvider } from './lib/dados'
 import './App.css'
 
 const SCREENS = {
   home: Home,
   scanner: Scanner,
-  pendencias: Pendencias,
-  pendencia: Pendencia,
-  registo: Registo,
+  alerts: Alerts,
   company: Company,
+  registro: Registro,
+  registros: Registros,
+  registroDetalhe: RegistroDetalhe,
+  perfil: Perfil,
+  equipamentos: Equipamentos,
+  equipamentoForm: EquipamentoForm,
+  planta: Planta,
+  manutencoes: Manutencoes,
+  importarQuantitativo: ImportarQuantitativo,
+  exportar: Exportar,
 }
 
 // splash -> login -> tutorial (só no primeiro acesso) -> app
 export default function App() {
   const [fase, setFase] = useState('splash')
   const [email, setEmail] = useState(() => storage.sessao())
-  const [visitante, setVisitante] = useState(false)
 
   const depoisDoLogin = useCallback(() => (storage.tutorialVisto() ? 'app' : 'tutorial'), [])
 
@@ -41,17 +56,10 @@ export default function App() {
     (novoEmail) => {
       storage.entrar(novoEmail)
       setEmail(novoEmail)
-      setVisitante(false)
       setFase(depoisDoLogin())
     },
     [depoisDoLogin],
   )
-
-  // Reporte sem conta (RF09): entra direto, sem tutorial
-  const entrarVisitante = useCallback(() => {
-    setVisitante(true)
-    setFase('app')
-  }, [])
 
   const fimTutorial = useCallback(() => {
     storage.marcarTutorial()
@@ -61,11 +69,9 @@ export default function App() {
   const ctx = useMemo(
     () => ({
       email,
-      perfil: visitante ? 'visitante' : 'gestor',
       sair: () => {
         storage.sair()
         setEmail(null)
-        setVisitante(false)
         setFase('login')
       },
       reverTutorial: () => {
@@ -73,7 +79,7 @@ export default function App() {
         setFase('tutorial')
       },
     }),
-    [email, visitante],
+    [email],
   )
 
   return (
@@ -81,11 +87,10 @@ export default function App() {
       <AppContext.Provider value={ctx}>
         <div className="device">
           <ToastProvider>
-            <DadosProvider>
             <LayoutGroup>
               <AnimatePresence>
                 {fase === 'splash' && <Splash key="splash" onDone={fimSplash} />}
-                {fase === 'login' && <Login key="login" onLogin={entrar} onVisitante={entrarVisitante} />}
+                {fase === 'login' && <Login key="login" onLogin={entrar} />}
                 {fase === 'tutorial' && <Tutorial key="tutorial" onDone={fimTutorial} />}
                 {fase === 'app' && (
                   // Entrada do app: leve "zoom de abertura", como abrir um app na tela inicial
@@ -97,12 +102,13 @@ export default function App() {
                     exit={{ opacity: 0, scale: 0.96 }}
                     transition={{ type: 'spring', stiffness: 240, damping: 30 }}
                   >
-                    <Navigator screens={SCREENS} initial="home" />
+                    <Navigator screens={SCREENS} initial="home">
+                      <AlertasPopup />
+                    </Navigator>
                   </motion.div>
                 )}
               </AnimatePresence>
             </LayoutGroup>
-            </DadosProvider>
           </ToastProvider>
         </div>
       </AppContext.Provider>

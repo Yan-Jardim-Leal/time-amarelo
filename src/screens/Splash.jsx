@@ -9,7 +9,7 @@ import { TRI_PATH } from '../components/SignalMark'
  * O nome entra letra por letra. Depois a marca viaja até o topo do login (elemento compartilhado).
  */
 
-const NOME = 'Sinal Amarelo'
+const NOME = 'Vigora'
 
 export default function Splash({ onDone }) {
   const [scope, animate] = useAnimate()

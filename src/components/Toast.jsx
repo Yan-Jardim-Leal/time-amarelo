@@ -15,7 +15,8 @@ export function ToastProvider({ children }) {
   const show = useCallback((texto, tipo = 'ok') => {
     clearTimeout(timer.current)
     setToast({ texto, tipo, id: Date.now() })
-    timer.current = setTimeout(() => setToast(null), 2600)
+    // Mensagens longas ficam mais tempo na tela
+    timer.current = setTimeout(() => setToast(null), Math.max(2600, texto.length * 55))
   }, [])
 
   return (

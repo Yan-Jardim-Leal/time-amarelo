@@ -9,7 +9,7 @@ export default function SignalMark({ size = 56, className }) {
       height={size}
       viewBox="0 0 64 64"
       role="img"
-      aria-label="Sinal Amarelo"
+      aria-label="Vigora"
     >
       <defs>
         <linearGradient id="sinal-grad" x1="0" y1="0" x2="1" y2="1">

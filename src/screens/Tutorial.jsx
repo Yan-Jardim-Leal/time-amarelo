@@ -4,21 +4,21 @@ import { BellRing, Check, Flame, QrCode } from 'lucide-react'
 
 const PASSOS = [
   {
-    titulo: 'Escaneie o QR',
+    titulo: 'Escaneie o equipamento',
     texto:
-      'Cada equipamento tem um QR. Aponte a câmara e a ficha abre sozinha.',
+      'Cada extintor, hidrante e luz de emergência tem um QR code. Aponte a câmera para ver o histórico e registrar a inspeção.',
     Ilustracao: IlustracaoQR,
   },
   {
-    titulo: 'Uma pergunta, dois toques',
+    titulo: 'Fique em dia com as pendências',
     texto:
-      'Manutenção ou anomalia? O registo fica preenchido, em menos de 30 segundos.',
+      'Recargas perto de vencer e inspeções atrasadas aparecem primeiro, com o local exato de cada equipamento.',
     Ilustracao: IlustracaoLista,
   },
   {
-    titulo: 'Nada fecha sem prova',
+    titulo: 'Registre qualquer ocorrência',
     texto:
-      'Cada pendência só fecha com uma foto do que foi feito. Sem rede, guarda no telemóvel.',
+      'Viu um extintor danificado ou uma rota de fuga obstruída? Registre na hora e a equipe responsável é avisada.',
     Ilustracao: IlustracaoAlerta,
   },
 ]

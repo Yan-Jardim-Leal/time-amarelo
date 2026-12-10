@@ -1,52 +1,106 @@
+import { motion } from 'motion/react'
+import { BookOpen, ChevronRight, LogOut, ShieldCheck } from 'lucide-react'
 import TopBar from '../components/TopBar'
 import { useApp } from '../lib/app-context'
-import { useDados } from '../lib/dados'
-import { edificio, formatarData } from '../data/mock'
+import { empresa, formatarData, iniciais } from '../data/mock'
+import { statusDe, useElementos } from '../lib/elementos-store'
+import { useNav } from '../lib/navigation'
+
+const CORES = { ok: 'var(--rota)', pendente: 'var(--sinal)', vencido: 'var(--extintor)' }
+const NOMES = { ok: 'Em dia', pendente: 'Atenção', vencido: 'Vencido' }
 
 export default function Company() {
   const app = useApp()
-  const { semRede, setSemRede, reiniciar } = useDados()
-  const { empresaManutencao: emp } = edificio
+  const nav = useNav()
+  const equipamentos = useElementos().filter((e) => e.categoria === 'equipamento')
+  const total = equipamentos.length
+  const contagem = ['ok', 'pendente', 'vencido'].map((s) => ({
+    status: s,
+    n: equipamentos.filter((e) => statusDe(e) === s).length,
+  }))
 
   return (
-    <div className="screen">
-      <TopBar title="Edifício" />
-      <div className="page">
-        <section>
-          <h1 className="display">{edificio.nome}</h1>
-          <p className="muted">{edificio.morada}</p>
+    <div className="screen company">
+      <TopBar title="Empresa" />
+
+      <div className="company-inner">
+        <section className="company-hero">
+          <h2 className="display company-name">{empresa.nome}</h2>
+          <p className="company-meta">{empresa.razao}</p>
+          <p className="company-meta">CNPJ {empresa.cnpj}</p>
+          <p className="company-addr">{empresa.endereco}</p>
         </section>
 
-        <dl className="facts">
-          <div><dt>Utilização</dt><dd>{edificio.utilizacao}</dd></div>
-          <div><dt>Risco</dt><dd>{edificio.categoria}</dd></div>
-          <div><dt>Responsável</dt><dd>{edificio.responsavel}</dd></div>
-          <div><dt>Delegado</dt><dd>{edificio.delegado}</dd></div>
-          <div><dt>Manutenção</dt><dd>{emp.nome}</dd></div>
-          <div><dt>Alvará</dt><dd>{emp.anepc} · até {formatarData(emp.validade)}</dd></div>
-        </dl>
-
-        <section>
-          <h2 className="label">Demonstração</h2>
-          <label className="switch-row">
-            <span>
-              Simular sem rede
-              <span className="muted small">Os registos ficam no telemóvel e seguem quando a rede volta.</span>
-            </span>
-            <input type="checkbox" role="switch" checked={semRede} onChange={(e) => setSemRede(e.target.checked)} />
-          </label>
-          <button type="button" className="text-btn inline" onClick={reiniciar}>
-            Repor dados de exemplo
-          </button>
+        <section className="panel">
+          <div className="avcb">
+            <ShieldCheck size={28} color="var(--rota)" />
+            <div>
+              <p className="panel-strong">{empresa.avcb.numero}</p>
+              <p className="panel-muted">Válido até {formatarData(empresa.avcb.validade)}</p>
+            </div>
+          </div>
         </section>
 
-        <div className="stack-actions">
-          <button type="button" className="text-btn" onClick={app.reverTutorial}>
-            Ver o tutorial de novo
-          </button>
-          <button type="button" className="text-btn danger" onClick={app.sair}>
-            Sair
-          </button>
+        <section className="panel">
+          <h3 className="section-title">Equipamentos cadastrados: {total}</h3>
+          <div className="stack-bar" aria-hidden>
+            {contagem.map(({ status, n }, i) => (
+              <motion.span
+                key={status}
+                style={{ flexGrow: n, background: CORES[status], originX: 0 }}
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ delay: 0.35 + i * 0.12, type: 'spring', stiffness: 160, damping: 22 }}
+              />
+            ))}
+          </div>
+          <ul className="legend">
+            {contagem.map(({ status, n }) => (
+              <li key={status}>
+                <span className="legend-swatch" style={{ background: CORES[status] }} />
+                {NOMES[status]} <strong>{n}</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="panel">
+          <h3 className="section-title">Brigada de incêndio</h3>
+          <ul className="people">
+            {empresa.brigada.map((p) => (
+              <li key={p.nome}>
+                <button type="button" className="person-btn" onClick={() => nav.push('perfil', { nome: p.nome })}>
+                  <span className="avatar" aria-hidden>
+                    {iniciais(p.nome)}
+                  </span>
+                  <span>
+                    <span className="panel-strong">{p.nome}</span>
+                    <span className="panel-muted">{p.papel}</span>
+                  </span>
+                  <ChevronRight size={18} style={{ marginLeft: 'auto' }} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <div className="company-actions">
+          <motion.button
+            type="button"
+            className="btn btn-ghost"
+            whileTap={{ scale: 0.97 }}
+            onClick={app.reverTutorial}
+          >
+            <BookOpen size={20} /> Ver o tutorial de novo
+          </motion.button>
+          <motion.button
+            type="button"
+            className="btn btn-ghost btn-danger-text"
+            whileTap={{ scale: 0.97 }}
+            onClick={app.sair}
+          >
+            <LogOut size={20} /> Sair da conta
+          </motion.button>
         </div>
       </div>
     </div>

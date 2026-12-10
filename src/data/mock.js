@@ -1,162 +1,100 @@
-// Dados de exemplo do caso de estudo (Centro Oftalmológico de Bragança) enquanto o backend não existe.
-// Hoje, para efeitos do protótipo: 09/12/2026.
+// Dados de exemplo enquanto o backend não existe.
 
-export const HOJE = '2026-12-09'
-
-export const edificio = {
-  nome: 'Centro Oftalmológico de Bragança',
-  morada: 'Av. Sá Carneiro, 120, Bragança',
-  utilizacao: 'UT V, Hospitalar',
-  categoria: '2.ª categoria de risco',
+export const empresa = {
+  nome: 'Metalúrgica Ribeira',
+  razao: 'Metalúrgica Ribeira Ltda.',
+  cnpj: '12.345.678/0001-90',
+  endereco: 'Av. das Indústrias, 1450, Distrito Industrial, Joinville (SC)',
   responsavel: 'Carla Menezes',
-  delegado: 'Rui Pinheiro',
-  empresaManutencao: { nome: 'Segurex Lda.', anepc: 'ANEPC 4821', validade: '2027-06-30' },
+  avcb: { numero: 'AVCB 0457/2025', validade: '2027-03-18' },
+  brigada: [
+    { nome: 'Carla Menezes', papel: 'Coordenadora da brigada', email: 'carla.menezes@ribeira.example' },
+    { nome: 'Rafael Souza', papel: 'Brigadista, turno A', email: 'rafael.souza@ribeira.example' },
+    { nome: 'Juliana Prado', papel: 'Brigadista, turno B', email: 'juliana.prado@ribeira.example' },
+    { nome: 'Diego Ramos', papel: 'Brigadista, turno C', email: 'diego.ramos@ribeira.example' },
+  ],
 }
 
-export const utilizador = { nome: 'Marina', cargo: 'Delegada de segurança' }
+// Perfis que podem entrar no app e assinar registros
+export const perfis = [{ nome: 'Marina Alves', papel: 'Técnica de segurança', email: 'marina.alves@ribeira.example' }, ...empresa.brigada]
 
-/*
- * Tipos de equipamento. "natureza" decide o RS (RN02/RN03): o QR já diz se o
- * equipamento é de segurança ou técnico, por isso o utilizador só escolhe
- * manutenção ou anomalia. As anomalias comuns (RF07) são para tocar, não escrever.
- */
-export const tipos = {
-  extintor: {
-    nome: 'Extintor',
-    natureza: 'seguranca',
-    meses: 12,
-    anomalias: [
-      'Fora do lugar',
-      'Selo vencido',
-      'Manómetro no vermelho',
-      'Danificado',
-      { texto: 'Foi usado', incendio: true },
-    ],
-  },
-  carretel: {
-    nome: 'Carretel',
-    natureza: 'seguranca',
-    meses: 12,
-    anomalias: ['Fuga de água', 'Mangueira danificada', 'Acesso obstruído', 'Válvula presa'],
-  },
-  sadi: {
-    nome: 'Deteção de incêndio',
-    natureza: 'seguranca',
-    meses: 3,
-    anomalias: ['Detetor em falha', 'Falso alarme', 'Bateria fraca', 'Central em avaria'],
-  },
-  porta: {
-    nome: 'Porta corta-fogo',
-    natureza: 'seguranca',
-    meses: 12,
-    anomalias: ['Não fecha', 'Mola avariada', 'Aberta sem íman', 'Acesso obstruído'],
-  },
-  tecnica: {
-    nome: 'Instalação técnica',
-    natureza: 'tecnica',
-    meses: 12,
-    anomalias: ['Avaria', 'Fuga', 'Ruído anormal', 'Fora de serviço'],
-  },
+export function iniciais(nome) {
+  return nome
+    .split(' ')
+    .map((s) => s[0])
+    .join('')
+    .slice(0, 2)
 }
 
-// estado: 'ok' | 'avencer' | 'vencido' | 'anomalia' | 'fora'
-export const equipamentosIniciais = [
-  { id: 'EXT-07', tipo: 'extintor', detalhe: 'Pó ABC, 6 kg', local: 'Piso 0 · Corredor norte', proxima: '2027-03-12', estado: 'ok' },
-  { id: 'EXT-12', tipo: 'extintor', detalhe: 'CO₂, 5 kg', local: 'Piso 1 · Bloco operatório', proxima: '2027-06-10', estado: 'ok' },
-  { id: 'EXT-03', tipo: 'extintor', detalhe: 'Pó ABC, 6 kg', local: 'Piso -1 · Cozinha', proxima: '2026-11-30', estado: 'vencido' },
-  { id: 'CAR-02', tipo: 'carretel', detalhe: 'Mangueira de 25 m', local: 'Piso 0 · Receção', proxima: '2027-01-15', estado: 'avencer' },
-  { id: 'POR-05', tipo: 'porta', detalhe: 'EI 60, duas folhas', local: 'Piso 1 · Escada B', proxima: '2027-09-01', estado: 'anomalia' },
-  { id: 'SAD-01', tipo: 'sadi', detalhe: 'Central e 42 detetores', local: 'Piso 0 · Sala técnica', proxima: '2027-02-20', estado: 'ok' },
-  { id: 'CLI-01', tipo: 'tecnica', detalhe: 'Unidade de climatização', local: 'Piso -1 · Casa das máquinas', proxima: '2027-04-05', estado: 'ok' },
+export function primeiroNome(nome) {
+  return nome.split(' ')[0]
+}
+
+// Cadastro inicial de equipamentos e instalações (copiado para src/lib/elementos-store.js,
+// onde passa a ser editável). status: 'ok' | 'pendente' | 'vencido'
+const eq = (id, tipo, detalhe, andar, local, posicao, ultimaInspecao, proximaManutencao, status) => ({
+  id,
+  tipo,
+  detalhe,
+  andar,
+  local,
+  posicao,
+  ultimaInspecao,
+  proximaManutencao,
+  status,
+})
+
+export const equipamentos = [
+  eq('EX-014', 'Extintor', 'Pó químico ABC, 6 kg', 'Térreo', 'Galpão 2', 'coluna C4', '2026-11-10', '2026-12-14', 'pendente'),
+  eq('EX-015', 'Extintor', 'Pó químico ABC, 6 kg', 'Térreo', 'Galpão 2', 'portão de carga', '2026-11-10', '2027-03-20', 'ok'),
+  eq('EX-021', 'Extintor', 'CO₂, 6 kg', 'Térreo', 'Sala de painéis', 'ao lado do QGBT', '2026-11-28', '2027-05-02', 'ok'),
+  eq('EX-033', 'Extintor', 'Água pressurizada, 10 L', 'Térreo', 'Almoxarifado', 'entrada', '2026-09-02', '2026-11-30', 'vencido'),
+  eq('EX-040', 'Extintor', 'Pó químico ABC, 4 kg', '1º andar', 'Escritórios', 'corredor central', '2026-11-18', '2027-04-10', 'ok'),
+  eq('EX-041', 'Extintor', 'CO₂, 6 kg', '1º andar', 'Sala de servidores', 'porta', '2026-11-18', '2027-04-10', 'ok'),
+  eq('EX-052', 'Extintor', 'Pó químico ABC, 6 kg', '2º andar', 'Refeitório', 'cozinha', '2026-10-30', '2027-01-08', 'pendente'),
+  eq('HD-03', 'Hidrante', 'Abrigo com 2 mangueiras de 15 m', 'Térreo', 'Pátio de carga', 'portão 1', '2026-10-21', '2026-12-21', 'pendente'),
+  eq('HD-04', 'Hidrante', 'Abrigo com 2 mangueiras de 15 m', '1º andar', 'Escritórios', 'escada A', '2026-10-21', '2027-01-21', 'ok'),
+  eq('LE-22', 'Iluminação de emergência', 'Bloco autônomo 2×LED', '1º andar', 'Escada B', 'patamar', '2026-11-15', '2027-02-15', 'ok'),
+  eq('LE-23', 'Iluminação de emergência', 'Bloco autônomo 2×LED', '2º andar', 'Escada B', 'patamar', '2026-11-15', '2027-02-15', 'ok'),
+  eq('DF-07', 'Detector de fumaça', 'Óptico endereçável', '1º andar', 'Sala de servidores', 'teto', '2026-08-12', '2026-12-12', 'pendente'),
+  eq('DF-08', 'Detector de fumaça', 'Óptico endereçável', '2º andar', 'Refeitório', 'teto', '2026-08-12', '2027-02-12', 'ok'),
+  eq('AM-02', 'Acionador manual', 'Botoeira tipo quebra-vidro', 'Térreo', 'Galpão 2', 'saída de emergência', '2026-11-02', '2027-05-02', 'ok'),
 ]
 
-// critica: sobe a cor para vermelho independentemente da idade
-export const pendenciasIniciais = [
-  {
-    id: 'RS3-2026-011',
-    rs: 'RS3',
-    equipId: 'EXT-03',
-    titulo: 'Manutenção vencida',
-    aberta: '2026-11-30',
-    critica: true,
-    estado: 'aberta',
-    autor: 'Alerta automático',
-  },
-  {
-    id: 'RS3-2026-012',
-    rs: 'RS3',
-    equipId: 'POR-05',
-    titulo: 'Não fecha',
-    aberta: '2026-12-04',
-    critica: false,
-    estado: 'aberta',
-    autor: 'Rui Pinheiro',
-  },
-  {
-    id: 'RS3-2026-013',
-    rs: 'RS3',
-    equipId: 'CAR-02',
-    titulo: 'Fuga de água',
-    aberta: '2026-12-08',
-    critica: false,
-    estado: 'a-confirmar', // reporte sem conta: o responsável valida (RN06)
-    autor: 'Visitante',
-  },
+export const instalacoes = [
+  { id: 'IN-SADI', tipo: 'Detecção e alarme', detalhe: 'Central do SADI e laço de detectores', andar: 'Térreo', local: 'Portaria', posicao: 'central' },
+  { id: 'IN-RH', tipo: 'Hidráulica', detalhe: 'Rede de hidrantes e bomba de incêndio', andar: 'Térreo', local: 'Casa de bombas', posicao: 'bomba principal' },
+  { id: 'IN-SPK2', tipo: 'Hidráulica', detalhe: 'Sprinklers do galpão 2', andar: 'Térreo', local: 'Galpão 2', posicao: 'válvula de governo' },
+  { id: 'IN-PCF-A', tipo: 'Compartimentação', detalhe: 'Portas corta-fogo da escada A', andar: '1º andar', local: 'Escada A', posicao: 'todos os pavimentos' },
+  { id: 'IN-PCF-B', tipo: 'Compartimentação', detalhe: 'Portas corta-fogo da escada B', andar: '2º andar', local: 'Escada B', posicao: 'todos os pavimentos' },
+  { id: 'IN-QGBT', tipo: 'Elétrica', detalhe: 'Quadro geral de baixa tensão', andar: 'Térreo', local: 'Sala de painéis', posicao: 'QGBT' },
+  { id: 'IN-ILE', tipo: 'Elétrica', detalhe: 'Circuito de iluminação de emergência', andar: '1º andar', local: 'Escritórios', posicao: 'quadro QD-1' },
+  { id: 'IN-SIN', tipo: 'Sinalização', detalhe: 'Placas fotoluminescentes de rota de fuga', andar: '2º andar', local: 'Refeitório', posicao: 'rota até escada B' },
 ]
 
-// Último número emitido por RS no ano (RF18)
-export const sequenciaInicial = { RS2: 5, RS3: 13, RS4: 8, RS5: 41, RS7: 2 }
-
-export const comoResolvido = [
-  'Reparado pela empresa',
-  'Substituído',
-  'Recarregado',
-  'Corrigido internamente',
+export const avisos = [
+  {
+    id: 'a1',
+    titulo: 'Simulado de evacuação na terça, 15/12',
+    data: 'Publicado hoje',
+    descricao:
+      'O alarme vai tocar às 10h. Todos os setores seguem a rota de fuga até o ponto de encontro no estacionamento.',
+  },
+  {
+    id: 'a2',
+    titulo: 'Treinamento da brigada remarcado',
+    data: 'Publicado em 05/12',
+    descricao: 'O treinamento prático com extintores passa para sexta, 18/12, às 14h, no pátio.',
+  },
+  {
+    id: 'a3',
+    titulo: 'Novo hidrante no galpão 3',
+    data: 'Publicado em 28/11',
+    descricao: 'O hidrante HD-07 foi instalado e já está cadastrado. Inclua na ronda mensal.',
+  },
 ]
-
-// ---------- Funções puras ----------
-
-export function acharEquipamento(lista, codigo) {
-  const id = String(codigo || '')
-    .replace(/^.*\/e\//i, '') // URL curta do QR: https://sa.pt/e/EXT-07
-    .replace(/^SA:/i, '')
-    .trim()
-    .toUpperCase()
-  return lista.find((e) => e.id === id)
-}
-
-export function dias(deIso, paraIso = HOJE) {
-  return Math.round((new Date(paraIso) - new Date(deIso)) / 86400000)
-}
 
 export function formatarData(iso) {
   const [a, m, d] = iso.split('-')
   return `${d}/${m}/${a}`
-}
-
-export function somarMeses(iso, meses) {
-  const d = new Date(`${iso}T12:00:00`)
-  d.setMonth(d.getMonth() + meses)
-  return d.toISOString().slice(0, 10)
-}
-
-// Cor pela idade e criticidade (RF26)
-export function urgencia(p) {
-  if (p.critica) return 'alta'
-  const idade = dias(p.aberta)
-  return idade > 7 ? 'alta' : idade > 2 ? 'media' : 'baixa'
-}
-
-export function idadeTexto(iso) {
-  const d = dias(iso)
-  return d <= 0 ? 'hoje' : d === 1 ? 'há 1 dia' : `há ${d} dias`
-}
-
-// Alertas recorrentes a 60, 30, 15 e 7 dias, no vencimento e depois (RN11)
-export function alertaManutencao(proxima) {
-  const d = dias(HOJE, proxima)
-  if (d < 0) return { dias: d, texto: `Venceu há ${-d} dias`, urgente: true }
-  if (d === 0) return { dias: d, texto: 'Vence hoje', urgente: true }
-  if (d <= 60) return { dias: d, texto: `Vence em ${d} dias`, urgente: d <= 15 }
-  return null
 }
