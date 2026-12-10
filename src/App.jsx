@@ -18,6 +18,7 @@ import Planta from './screens/Planta'
 import Manutencoes from './screens/Manutencoes'
 import ImportarQuantitativo from './screens/ImportarQuantitativo'
 import Exportar from './screens/Exportar'
+import ImportarMAPTela from './screens/ImportarMAPTela'
 import AlertasPopup from './components/AlertasPopup'
 import { Navigator } from './lib/navigation'
 import { AppContext } from './lib/app-context'
@@ -40,6 +41,7 @@ const SCREENS = {
   manutencoes: Manutencoes,
   importarQuantitativo: ImportarQuantitativo,
   exportar: Exportar,
+  importarMAP: ImportarMAPTela,
 }
 
 // splash -> login -> tutorial e montagem do edifício (só no primeiro acesso) -> app

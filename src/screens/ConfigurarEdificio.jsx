@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Building2, Check, FileUp, Flame, Layers, MapPinned, Radar, ScanSearch } from 'lucide-react'
+import { Building2, Check, FileUp, Flame, Layers, MapPinned, Radar, ScanSearch, ShieldCheck } from 'lucide-react'
 import SignalMark from '../components/SignalMark'
+import ImportarMAP from '../components/ImportarMAP'
+import { useMAP } from '../lib/map-store'
+import { UTILIZACOES } from '../lib/map'
 import { PROJETO, contagem, equipamentosDetectados } from '../data/apresentacao'
 import { carregarEdificio } from '../lib/elementos-store'
 import { instalarPlantas } from '../lib/plantas'
@@ -49,6 +52,8 @@ export default function ConfigurarEdificio({ onPronto, onPular }) {
   const [mapa, setMapa] = useState(null)
   const input = useRef(null)
   const vivo = useRef(true)
+  const map = useMAP()
+  const [mapAberto, setMapAberto] = useState(false)
   // Liga de novo na montagem: no modo estrito do React o efeito roda, desmonta e roda outra vez
   useEffect(() => {
     vivo.current = true
@@ -172,6 +177,24 @@ export default function ConfigurarEdificio({ onPronto, onPular }) {
               </li>
             </ul>
 
+            <div className="ed-map">
+              <span className="field-label">Tem também o MAP (Medidas de Autoproteção)?</span>
+              {map && !mapAberto ? (
+                <div className="ed-map-ok">
+                  <Check size={16} strokeWidth={3} />
+                  <span>
+                    <strong>MAP importado</strong>
+                    <span>{resumoMAP(map)}</span>
+                  </span>
+                  <button type="button" className="link-btn" onClick={() => setMapAberto(true)}>
+                    Trocar
+                  </button>
+                </div>
+              ) : (
+                <ImportarMAP compacto onConcluido={() => setMapAberto(false)} />
+              )}
+            </div>
+
             <button type="button" className="link-btn" onClick={onPular}>
               Agora não, usar o edifício de exemplo
             </button>
@@ -288,6 +311,16 @@ export default function ConfigurarEdificio({ onPronto, onPular }) {
               ))}
             </div>
 
+            {map && (
+              <div className="ed-map-ok">
+                <ShieldCheckIcon />
+                <span>
+                  <strong>Medidas de Autoproteção</strong>
+                  <span>{resumoMAP(map)}</span>
+                </span>
+              </div>
+            )}
+
             <p className="ed-sub ed-nota">
               Cada equipamento já está no lugar certo da planta, com a manutenção anual agendada e os avisos ligados. {mapa ? `${mapa.length} itens cadastrados.` : ''}
             </p>
@@ -300,4 +333,17 @@ export default function ConfigurarEdificio({ onPronto, onPular }) {
       </AnimatePresence>
     </motion.div>
   )
+}
+
+const ShieldCheckIcon = () => <ShieldCheck size={16} />
+
+function resumoMAP(m) {
+  return [
+    m.estabelecimento,
+    m.utilizacoes?.length ? m.utilizacoes.map((u) => `UT ${u} (${UTILIZACOES[u].toLowerCase()})`).join(', ') : '',
+    m.categoria ? `${m.categoria} categoria de risco` : '',
+    m.responsavel ? `RS: ${m.responsavel}` : '',
+  ]
+    .filter(Boolean)
+    .join('. ')
 }

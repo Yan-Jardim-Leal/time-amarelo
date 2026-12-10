@@ -4,6 +4,8 @@ import { finalizado } from './registros-store'
 import { perfilAtivo } from './perfil'
 import { dataBR, dataHoraBR } from './formatar'
 import { colunasDe, dataDoRegistro, textoCelula } from './exportar-colunas'
+import { mapAtual } from './map-store'
+import { UTILIZACOES } from './map'
 
 /*
  * Exportação dos registros em XLSX ou PDF. Cada RS vira uma tabela: as colunas são os
@@ -260,6 +262,8 @@ export async function gerarPDF(registros, filtros, { movimentacoes = false } = {
   const f = descreverFiltros(filtros)
   const emitido = dataHoraBR(new Date().toISOString())
   const autor = perfilAtivo()
+  // Dados do MAP importado, quando houver, completam a identificação
+  const map = mapAtual()
 
   const tabela = (opcoes) =>
     autoTable(doc, {
@@ -296,7 +300,11 @@ export async function gerarPDF(registros, filtros, { movimentacoes = false } = {
       ['Razão social', empresa.razao],
       ['CNPJ', empresa.cnpj],
       ['Endereço', empresa.endereco],
-      ['Responsável de segurança', empresa.responsavel],
+      ['Responsável de segurança', map?.responsavel || empresa.responsavel],
+      ...(map?.delegado ? [['Delegado de segurança', map.delegado]] : []),
+      ...(map?.utilizacoes?.length ? [['Utilização-tipo', map.utilizacoes.map((u) => `UT ${u} (${UTILIZACOES[u].toLowerCase()})`).join(', ')]] : []),
+      ...(map?.categoria ? [['Categoria de risco', `${map.categoria} categoria`]] : []),
+      ...(map?.efetivo ? [['Efetivo', `${map.efetivo} pessoas`]] : []),
       ['Licença de utilização', `${empresa.avcb.numero}, válida até ${dataBR(empresa.avcb.validade)}`],
       ['Período abrangido', f.periodo],
       ['Registros incluídos', `${f.tipos}. ${f.situacao}.`],
@@ -322,7 +330,7 @@ export async function gerarPDF(registros, filtros, { movimentacoes = false } = {
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(8)
   doc.line(vx + 4, vy + 28, vx + vw - 4, vy + 28)
-  doc.text(lat(`Responsável de segurança: ${empresa.responsavel}`), vx + 4, vy + 33)
+  doc.text(lat(`Responsável de segurança: ${map?.responsavel || empresa.responsavel}`), vx + 4, vy + 33)
   doc.text('Assinatura', vx + 4, vy + 37)
   doc.text('Data: ____/____/________', vx + 4, vy + 46)
 

@@ -53,6 +53,7 @@ use **Empresa > Ver o tutorial de novo**.
 - `src/screens/Exportar.jsx`, `src/lib/exportar.js` e `exportar-colunas.js`: exportação dos registros por período: relatório formal em PDF (identificação, título oficial de cada grupo do Art. 201.º, rubricas em miniatura e validação), planilha XLSX ou ZIP com o documento completo de cada registro, com compartilhamento
 - `src/lib/qr.js`: leitura de QR pela câmera (leitor nativo do navegador ou jsQR) e por foto, e etiquetas de QR para imprimir; `src/components/FichaEquipamento.jsx` mostra o histórico do equipamento lido
 - `src/screens/ConfigurarEdificio.jsx` e `src/data/apresentacao.js`: apresentação do primeiro acesso. A pessoa envia o projeto de SCI em PDF e o app encena a análise, carregando as plantas e os equipamentos extraídos do projeto P1045-SCI por `scripts/extrair-apresentacao.py` (imagens em `public/apresentacao`)
+- `src/lib/map.js` e `src/components/ImportarMAP.jsx`: importação do MAP (Medidas de Autoproteção) em PDF. O texto é lido com o pdf.js e os dados (enquadramento, UT, categoria de risco, efetivo, RS, DS, equipa, contactos, medidas e simulacros) vão para revisão antes de salvar; aparecem em Empresa e no relatório formal
 - `src/lib/alertas.js`, `src/screens/Manutencoes.jsx` e `src/components/AlertasPopup.jsx`: manutenções periódicas e avisos (pop-up no app; os e-mails ficam registrados até existir um servidor de envio)
 - `src/components/`: marca, barra superior, folha inferior e toast
 

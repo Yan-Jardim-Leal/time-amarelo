@@ -1,10 +1,12 @@
 import { motion } from 'motion/react'
-import { BookOpen, Building2, ChevronRight, LogOut, ShieldCheck } from 'lucide-react'
+import { BookOpen, Building2, ChevronRight, FileUp, LogOut, Phone, ShieldCheck } from 'lucide-react'
 import TopBar from '../components/TopBar'
 import { useApp } from '../lib/app-context'
 import { empresa, formatarData, iniciais } from '../data/mock'
 import { statusDe, useElementos } from '../lib/elementos-store'
 import { useNav } from '../lib/navigation'
+import { useMAP } from '../lib/map-store'
+import { MEDIDAS, UTILIZACOES } from '../lib/map'
 
 const CORES = { ok: 'var(--rota)', pendente: 'var(--sinal)', vencido: 'var(--extintor)' }
 const NOMES = { ok: 'Em dia', pendente: 'Atenção', vencido: 'Vencido' }
@@ -64,6 +66,8 @@ export default function Company() {
           </ul>
         </section>
 
+        <PainelMAP onImportar={() => nav.push('importarMAP')} />
+
         <section className="panel">
           <h3 className="section-title">Brigada de incêndio</h3>
           <ul className="people">
@@ -107,5 +111,90 @@ export default function Company() {
         </div>
       </div>
     </div>
+  )
+}
+
+/* ---------- Medidas de Autoproteção (MAP) importadas ---------- */
+
+const PERIODO = { 3: 'trimestral', 6: 'semestral', 12: 'anual', 24: 'a cada 2 anos' }
+
+function PainelMAP({ onImportar }) {
+  const map = useMAP()
+  if (!map) {
+    return (
+      <section className="panel">
+        <h3 className="section-title">Medidas de Autoproteção</h3>
+        <p className="panel-muted">Importe o MAP em PDF para registrar o enquadramento, a equipa de segurança e os contactos de emergência.</p>
+        <button type="button" className="btn btn-ghost" onClick={onImportar}>
+          <FileUp size={18} /> Importar MAP (PDF)
+        </button>
+      </section>
+    )
+  }
+  const linhas = [
+    ['Estabelecimento', map.estabelecimento],
+    ['Entidade exploradora', map.entidade],
+    ['Utilização-tipo', map.utilizacoes?.map((u) => `UT ${u}, ${UTILIZACOES[u].toLowerCase()}`).join('; ')],
+    ['Categoria de risco', map.categoria && `${map.categoria} categoria`],
+    ['Efetivo', map.efetivo && `${map.efetivo} pessoas`],
+    ['Responsável de segurança', map.responsavel],
+    ['Delegado de segurança', map.delegado],
+    ['Ponto de encontro', map.pontoEncontro],
+    ['Simulacros', map.simulacrosMeses && PERIODO[map.simulacrosMeses]],
+  ].filter(([, v]) => v)
+  return (
+    <section className="panel">
+      <h3 className="section-title">Medidas de Autoproteção</h3>
+      <dl className="map-dl">
+        {linhas.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {map.medidas?.length > 0 && (
+        <div className="chips">
+          {MEDIDAS.filter((m) => map.medidas.includes(m.id)).map((m) => (
+            <span key={m.id} className="chip chip-static">
+              <ShieldCheck size={13} /> {m.nome}
+            </span>
+          ))}
+        </div>
+      )}
+      {map.equipa?.length > 0 && (
+        <>
+          <span className="field-label">Equipa de segurança</span>
+          <ul className="map-equipa">
+            {map.equipa.map((e, i) => (
+              <li key={i}>
+                <span>{e.funcao}</span>
+                <strong>{e.nome}</strong>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {map.contactos?.length > 0 && (
+        <>
+          <span className="field-label">Contactos de emergência</span>
+          <ul className="map-contactos">
+            {map.contactos.map((c, i) => (
+              <li key={i}>
+                <a href={`tel:${c.telefone.replace(/\s+/g, '')}`}>
+                  <Phone size={14} /> <span>{c.nome}</span> <strong>{c.telefone}</strong>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="map-origem">
+        De {map.arquivo}, importado em {new Date(map.importadoEm).toLocaleDateString('pt-BR')}.
+      </p>
+      <button type="button" className="link-btn link-left" onClick={onImportar}>
+        <FileUp size={14} /> Importar outro MAP
+      </button>
+    </section>
   )
 }
