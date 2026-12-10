@@ -5,7 +5,7 @@ import SignalMark from '../components/SignalMark'
 
 const SHEET = { type: 'spring', stiffness: 260, damping: 30, delay: 0.15 }
 
-export default function Login({ onLogin }) {
+export default function Login({ onLogin, onVisitante }) {
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [verSenha, setVerSenha] = useState(false)
@@ -16,7 +16,7 @@ export default function Login({ onLogin }) {
   function entrar(e) {
     e.preventDefault()
     if (!email.trim() || !senha) {
-      setErro('Preencha e-mail e senha para entrar.')
+      setErro('Preencha o e-mail e a palavra-passe.')
       // O "não" balançando da tela de login do macOS
       animate(formRef.current, { x: [0, -14, 12, -9, 6, -3, 0] }, { duration: 0.45 })
       navigator.vibrate?.([30, 40, 30])
@@ -52,7 +52,7 @@ export default function Login({ onLogin }) {
         <div ref={formRef} className="login-fields">
           <div>
             <h2 className="display login-title">Entrar</h2>
-            <p className="login-sub">Use o acesso que a sua empresa cadastrou.</p>
+            <p className="login-sub">Use o acesso da sua entidade.</p>
           </div>
 
           <div className="field">
@@ -63,14 +63,14 @@ export default function Login({ onLogin }) {
               type="email"
               inputMode="email"
               autoComplete="username"
-              placeholder="voce@empresa.com.br"
+              placeholder="nome@entidade.pt"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
 
           <div className="field">
-            <label htmlFor="senha">Senha</label>
+            <label htmlFor="senha">Palavra-passe</label>
             <div className="input-wrap">
               <input
                 id="senha"
@@ -84,7 +84,7 @@ export default function Login({ onLogin }) {
                 type="button"
                 className="icon-btn input-action"
                 onClick={() => setVerSenha((v) => !v)}
-                aria-label={verSenha ? 'Esconder senha' : 'Mostrar senha'}
+                aria-label={verSenha ? 'Esconder palavra-passe' : 'Mostrar palavra-passe'}
               >
                 {verSenha ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
@@ -102,10 +102,10 @@ export default function Login({ onLogin }) {
           disabled={carregando}
           whileTap={{ scale: 0.97 }}
         >
-          {carregando ? <span className="spinner" aria-label="Entrando" /> : 'Entrar'}
+          {carregando ? <span className="spinner" aria-label="A entrar" /> : 'Entrar'}
         </motion.button>
-        <button type="button" className="link-btn">
-          Esqueci minha senha
+        <button type="button" className="link-btn" onClick={onVisitante}>
+          Reportar um problema, sem conta
         </button>
       </motion.form>
     </motion.div>

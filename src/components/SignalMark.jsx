@@ -11,9 +11,15 @@ export default function SignalMark({ size = 56, className }) {
       role="img"
       aria-label="Sinal Amarelo"
     >
+      <defs>
+        <linearGradient id="sinal-grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#ff751f" />
+          <stop offset="1" stopColor="#9d0000" />
+        </linearGradient>
+      </defs>
       <path
         d={TRI_PATH}
-        fill="var(--sinal)"
+        fill="url(#sinal-grad)"
         stroke="var(--grafite)"
         strokeWidth="5"
         strokeLinejoin="round"

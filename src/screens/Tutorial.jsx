@@ -4,21 +4,21 @@ import { BellRing, Check, Flame, QrCode } from 'lucide-react'
 
 const PASSOS = [
   {
-    titulo: 'Escaneie o equipamento',
+    titulo: 'Escaneie o QR',
     texto:
-      'Cada extintor, hidrante e luz de emergência tem um QR code. Aponte a câmera para ver o histórico e registrar a inspeção.',
+      'Cada equipamento tem um QR. Aponte a câmara e a ficha abre sozinha.',
     Ilustracao: IlustracaoQR,
   },
   {
-    titulo: 'Fique em dia com as pendências',
+    titulo: 'Uma pergunta, dois toques',
     texto:
-      'Recargas perto de vencer e inspeções atrasadas aparecem primeiro, com o local exato de cada equipamento.',
+      'Manutenção ou anomalia? O registo fica preenchido, em menos de 30 segundos.',
     Ilustracao: IlustracaoLista,
   },
   {
-    titulo: 'Registre qualquer ocorrência',
+    titulo: 'Nada fecha sem prova',
     texto:
-      'Viu um extintor danificado ou uma rota de fuga obstruída? Registre na hora e a equipe responsável é avisada.',
+      'Cada pendência só fecha com uma foto do que foi feito. Sem rede, guarda no telemóvel.',
     Ilustracao: IlustracaoAlerta,
   },
 ]
@@ -98,7 +98,7 @@ export default function Tutorial({ onDone }) {
               onClick={() => ir(i)}
               animate={{
                 width: i === passo ? 28 : 8,
-                backgroundColor: i === passo ? '#1f1d1a' : '#b88400',
+                backgroundColor: i === passo ? '#1f1d1a' : 'rgba(255,255,255,0.5)',
               }}
               transition={{ type: 'spring', stiffness: 500, damping: 30 }}
             />
@@ -160,7 +160,7 @@ function IlustracaoLista() {
           <motion.span
             className="art-check"
             animate={{
-              backgroundColor: ['#fafaf7', '#138a4b', '#138a4b', '#fafaf7'],
+              backgroundColor: ['#ffffff', '#138a4b', '#138a4b', '#ffffff'],
               borderColor: ['#1f1d1a', '#138a4b', '#138a4b', '#1f1d1a'],
             }}
             transition={{

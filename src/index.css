@@ -4,20 +4,25 @@
  * amarelo = atenção, vermelho = equipamento de combate / crítico, verde = rota / em dia.
  */
 :root {
-  --sinal: #f7b500;
-  --sinal-claro: #ffe08a;
-  --sinal-escuro: #b88400;
+  --sinal: #ff751f;
+  --sinal-claro: #ffb27a;
+  --sinal-escuro: #9d0000;
+  --gradiente: linear-gradient(135deg, #ff751f 0%, #9d0000 100%);
   --grafite: #1f1d1a;
   --grafite-2: #36332e;
   --concreto: #ecede8;
-  --papel: #fafaf7;
+  /* Branco com 59% de opacidade */
+  --papel: rgb(255 255 255 / 0.59);
+  /* Fundo das telas: o gradiente da marca com o branco 59% por cima.
+     Fica opaco, para que uma tela não transpareça a que está por baixo. */
+  --fundo: linear-gradient(var(--papel), var(--papel)), var(--gradiente);
   --linha: #d6d6cf;
   --muted: #66635b;
   --extintor: #d4241b;
   --extintor-claro: #fbe3e1;
   --rota: #138a4b;
   --rota-claro: #dcf1e4;
-  --atencao-claro: #fff1c7;
+  --atencao-claro: #ffe3d1;
 
   --font: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
@@ -94,8 +99,8 @@ p {
 
 /* Títulos usam a largura expandida da Archivo: lembra letreiro de placa */
 .display {
-  font-stretch: 125%;
-  font-weight: 800;
+  font-stretch: 112%;
+  font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.05;
 }
@@ -144,13 +149,13 @@ p {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: var(--concreto);
+  background: var(--fundo);
   will-change: transform;
 }
 
 .layer-modal {
   top: max(44px, calc(env(safe-area-inset-top) + 12px));
-  background: var(--papel);
+  background: var(--fundo);
   box-shadow: 0 -10px 40px -10px rgb(0 0 0 / 0.35);
 }
 
@@ -210,8 +215,9 @@ p {
   align-items: center;
   gap: 8px;
   padding: max(14px, env(safe-area-inset-top)) 12px 10px;
-  background: color-mix(in srgb, var(--concreto) 88%, transparent);
-  backdrop-filter: blur(12px);
+  background: var(--papel);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 .topbar h1 {
@@ -247,12 +253,12 @@ p {
 
 .btn-primary {
   background: var(--grafite);
-  color: var(--papel);
+  color: #fff;
 }
 
 .btn-yellow {
-  background: var(--sinal);
-  color: var(--grafite);
+  background: var(--gradiente);
+  color: #fff;
 }
 
 .btn-ghost {
@@ -289,7 +295,7 @@ p {
   padding: 14px 16px;
   border-radius: var(--r-sm);
   border: 2px solid var(--linha);
-  background: var(--papel);
+  background: rgb(255 255 255 / 0.59);
   font-size: var(--t-md);
   transition:
     border-color 0.2s,
@@ -299,7 +305,7 @@ p {
 .input:focus {
   outline: none;
   border-color: var(--grafite);
-  box-shadow: 0 0 0 4px rgb(247 181 0 / 0.45);
+  box-shadow: 0 0 0 4px rgb(255 117 31 / 0.45);
 }
 
 textarea.input {

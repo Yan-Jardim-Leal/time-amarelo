@@ -61,10 +61,16 @@ export default function Splash({ onDone }) {
           <span className="ring ring-2" />
           <motion.div layoutId="brand-mark" className="splash-mark">
             <svg viewBox="0 0 64 64" width="128" height="128" aria-hidden>
+              <defs>
+                <linearGradient id="sinal-grad-splash" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#ff751f" />
+                  <stop offset="1" stopColor="#9d0000" />
+                </linearGradient>
+              </defs>
               <path
                 className="tri-fill"
                 d={TRI_PATH}
-                fill="var(--sinal)"
+                fill="url(#sinal-grad-splash)"
                 stroke="var(--grafite)"
                 strokeWidth="5"
                 strokeLinejoin="round"

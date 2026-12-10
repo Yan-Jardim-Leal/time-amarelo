@@ -5,27 +5,31 @@ import Login from './screens/Login'
 import Tutorial from './screens/Tutorial'
 import Home from './screens/Home'
 import Scanner from './screens/Scanner'
-import Alerts from './screens/Alerts'
+import Pendencias from './screens/Pendencias'
+import Pendencia from './screens/Pendencia'
+import Registo from './screens/Registo'
 import Company from './screens/Company'
-import Incident from './screens/Incident'
 import { Navigator } from './lib/navigation'
 import { AppContext } from './lib/app-context'
 import { ToastProvider } from './components/Toast'
 import { storage } from './lib/storage'
+import { DadosProvider } from './lib/dados'
 import './App.css'
 
 const SCREENS = {
   home: Home,
   scanner: Scanner,
-  alerts: Alerts,
+  pendencias: Pendencias,
+  pendencia: Pendencia,
+  registo: Registo,
   company: Company,
-  incident: Incident,
 }
 
 // splash -> login -> tutorial (só no primeiro acesso) -> app
 export default function App() {
   const [fase, setFase] = useState('splash')
   const [email, setEmail] = useState(() => storage.sessao())
+  const [visitante, setVisitante] = useState(false)
 
   const depoisDoLogin = useCallback(() => (storage.tutorialVisto() ? 'app' : 'tutorial'), [])
 
@@ -37,10 +41,17 @@ export default function App() {
     (novoEmail) => {
       storage.entrar(novoEmail)
       setEmail(novoEmail)
+      setVisitante(false)
       setFase(depoisDoLogin())
     },
     [depoisDoLogin],
   )
+
+  // Reporte sem conta (RF09): entra direto, sem tutorial
+  const entrarVisitante = useCallback(() => {
+    setVisitante(true)
+    setFase('app')
+  }, [])
 
   const fimTutorial = useCallback(() => {
     storage.marcarTutorial()
@@ -50,9 +61,11 @@ export default function App() {
   const ctx = useMemo(
     () => ({
       email,
+      perfil: visitante ? 'visitante' : 'gestor',
       sair: () => {
         storage.sair()
         setEmail(null)
+        setVisitante(false)
         setFase('login')
       },
       reverTutorial: () => {
@@ -60,7 +73,7 @@ export default function App() {
         setFase('tutorial')
       },
     }),
-    [email],
+    [email, visitante],
   )
 
   return (
@@ -68,10 +81,11 @@ export default function App() {
       <AppContext.Provider value={ctx}>
         <div className="device">
           <ToastProvider>
+            <DadosProvider>
             <LayoutGroup>
               <AnimatePresence>
                 {fase === 'splash' && <Splash key="splash" onDone={fimSplash} />}
-                {fase === 'login' && <Login key="login" onLogin={entrar} />}
+                {fase === 'login' && <Login key="login" onLogin={entrar} onVisitante={entrarVisitante} />}
                 {fase === 'tutorial' && <Tutorial key="tutorial" onDone={fimTutorial} />}
                 {fase === 'app' && (
                   // Entrada do app: leve "zoom de abertura", como abrir um app na tela inicial
@@ -88,6 +102,7 @@ export default function App() {
                 )}
               </AnimatePresence>
             </LayoutGroup>
+            </DadosProvider>
           </ToastProvider>
         </div>
       </AppContext.Provider>
