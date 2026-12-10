@@ -38,4 +38,7 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react(), serviceWorker()],
+  // Abre no celular/iPad: escuta na rede local (IP do PC) e aceita domínios de túnel (ngrok, etc.)
+  server: { host: true, allowedHosts: true },
+  preview: { host: true, allowedHosts: true },
 })
