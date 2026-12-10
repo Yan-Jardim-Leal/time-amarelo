@@ -16,6 +16,7 @@ import EquipamentoForm from './screens/EquipamentoForm'
 import Planta from './screens/Planta'
 import Manutencoes from './screens/Manutencoes'
 import ImportarQuantitativo from './screens/ImportarQuantitativo'
+import Exportar from './screens/Exportar'
 import AlertasPopup from './components/AlertasPopup'
 import { Navigator } from './lib/navigation'
 import { AppContext } from './lib/app-context'
@@ -37,6 +38,7 @@ const SCREENS = {
   planta: Planta,
   manutencoes: Manutencoes,
   importarQuantitativo: ImportarQuantitativo,
+  exportar: Exportar,
 }
 
 // splash -> login -> tutorial (só no primeiro acesso) -> app

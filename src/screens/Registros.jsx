@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ChevronRight, ClipboardPen } from 'lucide-react'
+import { ChevronRight, ClipboardPen, FileDown } from 'lucide-react'
 import TopBar from '../components/TopBar'
 import Fluxo from '../components/Fluxo'
 import Movimentacoes from '../components/Movimentacoes'
@@ -36,9 +36,14 @@ export default function Registros({ aba: abaInicial = 'pendentes' }) {
       <TopBar
         title="Registros"
         right={
-          <button type="button" className="icon-btn" aria-label="Novo registro" onClick={() => nav.push('registro', {}, 'modal')}>
-            <ClipboardPen size={22} />
-          </button>
+          <div className="topbar-acoes">
+            <button type="button" className="icon-btn" aria-label="Exportar registros" onClick={() => nav.push('exportar')}>
+              <FileDown size={22} />
+            </button>
+            <button type="button" className="icon-btn" aria-label="Novo registro" onClick={() => nav.push('registro', {}, 'modal')}>
+              <ClipboardPen size={22} />
+            </button>
+          </div>
         }
       />
 

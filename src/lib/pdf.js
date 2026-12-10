@@ -1,5 +1,6 @@
 import { RS, rotuloRS, termos } from '../data/registros'
 import { acharItem, ondeFica } from './elementos-store'
+import { empresa } from '../data/mock'
 import { etapaAtual, etapasDe, finalizado, registrarEvento } from './registros-store'
 import { fotoDataURL } from './fotos'
 import { perfilAtivo } from './perfil'
@@ -38,7 +39,7 @@ async function montar(reg) {
   const quebra = (altura) => {
     if (y + altura > 297 - 22) {
       doc.addPage()
-      y = M
+      y = 32
     }
   }
 
@@ -92,23 +93,43 @@ async function montar(reg) {
     }
   }
 
-  /* Cabeçalho com a faixa de sinalização */
-  doc.setFillColor(...AMARELO)
-  doc.rect(0, 0, 210, 24, 'F')
-  doc.setFillColor(...GRAFITE)
-  for (let x = -10; x < 220; x += 8) doc.triangle(x, 24, x + 4, 24, x + 8, 21, 'F')
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(16)
-  doc.setTextColor(...GRAFITE)
-  doc.text('Sinal Amarelo', M, 13)
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(9)
-  doc.text(t('Registro de segurança contra incêndio'), 210 - M, 13, { align: 'right' })
-  y = 34
+  /* Cabeçalho formal: identificação, grupo do Art. 201.º e código do registro */
+  const cab = (pagina, total) => {
+    doc.setPage(pagina)
+    doc.setDrawColor(...GRAFITE)
+    doc.setLineWidth(0.3)
+    doc.rect(M, 8, L, 16)
+    doc.line(M + 56, 8, M + 56, 24)
+    doc.line(M + L - 40, 8, M + L - 40, 24)
+    doc.setFillColor(...AMARELO)
+    doc.rect(M, 8, 3, 16, 'F')
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(9.5)
+    doc.setTextColor(...GRAFITE)
+    doc.text('SINAL AMARELO', M + 6, 14)
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(7)
+    doc.text(t('Registros de segurança'), M + 6, 19)
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(8.5)
+    doc.text(t(empresa.razao), M + 60, 14)
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(6.5)
+    doc.setTextColor(...CINZA)
+    doc.text(doc.splitTextToSize(t(`${empresa.endereco}. CNPJ ${empresa.cnpj}`), L - 104), M + 60, 18)
+    doc.setFontSize(7.5)
+    doc.setTextColor(...GRAFITE)
+    doc.setFont('helvetica', 'bold')
+    doc.text(reg.codigo, M + L - 36, 14)
+    doc.setFont('helvetica', 'normal')
+    doc.text(t(`Página ${pagina} de ${total}`), M + L - 36, 19)
+  }
+  y = 32
 
-  texto(`${rotuloRS(reg.rs)}: ${def.titulo}`, { tam: 17, negrito: true, espaco: 1 })
-  texto(reg.codigo, { tam: 11, cor: CINZA, espaco: 5 })
+  texto(`${rotuloRS(reg.rs)}. ${def.oficial}`, { tam: 14, negrito: true, espaco: 1 })
+  texto(`Informação a registrar: ${def.resumo}`, { tam: 8.5, cor: CINZA, espaco: 4 })
 
+  linha('Registro', `${reg.codigo}, ${def.titulo.toLowerCase()}`)
   linha('Edifício', reg.edificio)
   linha('Aberto em', `${dataHoraBR(reg.criadoEm)}, por ${reg.autor}`)
   linha('Situação', finalizado(reg) ? 'Finalizado' : `Pendente: ${etapaAtual(reg).nome.toLowerCase()}`)
@@ -179,17 +200,25 @@ async function montar(reg) {
     if (col === 1 || i === lista.length - 1) y += h + 4
   })
 
-  /* Rodapé em todas as páginas */
+  /* Cabeçalho e rodapé em todas as páginas */
   const total = doc.getNumberOfPages()
   for (let p = 1; p <= total; p++) {
-    doc.setPage(p)
-    doc.setFontSize(8)
+    cab(p, total)
+    doc.setFontSize(7.5)
     doc.setTextColor(...CINZA)
-    doc.text(t(`Gerado em ${dataHoraBR(new Date().toISOString())} por ${perfilAtivo().nome}`), M, 297 - 10)
-    doc.text(`${reg.codigo}, página ${p} de ${total}`, 210 - M, 297 - 10, { align: 'right' })
+    doc.setDrawColor(190, 188, 180)
+    doc.line(M, 297 - 14, 210 - M, 297 - 14)
+    doc.text(t(`Gerado em ${dataHoraBR(new Date().toISOString())} por ${perfilAtivo().nome}`), M, 297 - 9)
+    doc.text(t('Art. 201.º, Registros de segurança'), 210 - M, 297 - 9, { align: 'right' })
   }
 
   return doc
+}
+
+/** Documento completo do registro, como arquivo (usado na exportação em lote). */
+export async function gerarDocumento(reg) {
+  const doc = await montar(reg)
+  return doc.output('blob')
 }
 
 export async function exportarPDF(reg) {

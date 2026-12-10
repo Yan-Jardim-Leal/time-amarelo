@@ -3737,3 +3737,194 @@ button.protocolo {
   background: linear-gradient(to bottom, transparent, var(--concreto) 18px);
   padding-bottom: 8px;
 }
+
+/* ================= Exportar ================= */
+
+.topbar-acoes {
+  display: flex;
+}
+
+.exp-inner {
+  display: grid;
+  gap: 14px;
+  padding: 4px 18px 24px;
+}
+
+.exp-datas {
+  margin-top: 4px;
+}
+
+.exp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.exp-row .link-btn {
+  padding: 4px 0;
+}
+
+.rs-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.rs-pick {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 2px;
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 2px var(--linha);
+  font-size: var(--t-xs);
+  color: var(--muted);
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.rs-pick strong {
+  font-stretch: 125%;
+  font-weight: 800;
+  font-size: var(--t-sm);
+  color: var(--grafite-2);
+}
+
+.rs-pick-on {
+  background: var(--sinal);
+  box-shadow: inset 0 0 0 2px var(--grafite);
+  color: var(--grafite);
+}
+
+.rs-pick-on strong {
+  color: var(--grafite);
+}
+
+.exp-total {
+  font-size: var(--t-2xl);
+}
+
+.exp-previa {
+  border-top: 1px solid var(--linha);
+  padding-top: 10px;
+}
+
+.exp-previa summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  list-style: none;
+}
+
+.exp-previa summary::-webkit-details-marker {
+  display: none;
+}
+
+.exp-previa summary .rs-badge {
+  min-width: 42px;
+  height: 26px;
+  font-size: var(--t-xs);
+}
+
+.exp-tabela {
+  margin-top: 10px;
+  overflow-x: auto;
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px var(--linha);
+}
+
+.exp-tabela table {
+  border-collapse: collapse;
+  font-size: 0.6875rem;
+}
+
+.exp-tabela th,
+.exp-tabela td {
+  min-width: 90px;
+  max-width: 220px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--linha);
+  text-align: left;
+  vertical-align: top;
+}
+
+.exp-tabela th {
+  background: var(--sinal);
+  white-space: nowrap;
+}
+
+.fmt-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.fmt {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 14px;
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 2px var(--linha);
+  text-align: left;
+  font-size: var(--t-xs);
+  color: var(--muted);
+  transition: box-shadow 0.15s, background-color 0.15s;
+}
+
+.fmt strong {
+  font-size: var(--t-md);
+  color: var(--grafite);
+}
+
+.fmt-on {
+  background: var(--atencao-claro);
+  box-shadow: inset 0 0 0 2px var(--grafite);
+  color: var(--grafite-2);
+}
+
+.exp-footer {
+  background: linear-gradient(to bottom, transparent, var(--concreto) 18px);
+  padding-bottom: 8px;
+}
+
+.exp-footer {
+  grid-template-columns: 1.3fr 1fr;
+}
+
+.exp-footer .btn {
+  margin: 0;
+  padding: 0 12px;
+}
+
+.rs-vazio {
+  opacity: 0.45;
+}
+
+.exp-nota {
+  text-align: center;
+}
+
+/* RS 7: assinatura só no papel, sempre aberto e em destaque */
+.paper-unico {
+  background: var(--atencao-claro);
+  box-shadow: inset 0 0 0 2px var(--sinal);
+}
+
+.paper-unico .paper-toggle {
+  cursor: default;
+}
+
+.fmt-largo {
+  grid-column: 1 / -1;
+}
+
+.paper-inner .doc-btns .btn {
+  min-height: 48px;
+  padding: 0 8px;
+  gap: 6px;
+  font-size: var(--t-sm);
+  background: var(--papel);
+}

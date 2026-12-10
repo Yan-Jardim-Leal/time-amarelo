@@ -253,7 +253,8 @@ function EtapaAssinatura({ reg, etapa }) {
   const T = termos(reg.rs)
   const [assinando, setAssinando] = useState(null) // nome de quem está assinando na tela
   const [imagem, setImagem] = useState('')
-  const [papel, setPapel] = useState(false)
+  const soPapel = !!etapa.soPapel
+  const [papel, setPapel] = useState(soPapel)
   const [docs, setDocs] = useState([])
   const [scope, animate] = useAnimate()
 
@@ -284,6 +285,10 @@ function EtapaAssinatura({ reg, etapa }) {
   }
 
   function finalizarPapel() {
+    if (soPapel && escolhidos.length === 0) {
+      toast('Marque quem assinou o documento.', 'erro')
+      return balancar()
+    }
     if (docs.length === 0) {
       toast(`Anexe o documento ${T.feito}.`, 'erro')
       return balancar()
@@ -296,9 +301,13 @@ function EtapaAssinatura({ reg, etapa }) {
     <div className="etapa" ref={scope}>
       <p className="etapa-label">Agora: {T.nome.toLowerCase()}</p>
       <h3 className="display etapa-title">{etapa.pergunta}</h3>
-      <p className="quiz-sub">Marque todas as pessoas que precisam {T.verbo}.</p>
+      <p className="quiz-sub">
+        {soPapel
+          ? 'A ocorrência exige assinatura formal: imprima o documento, colha as assinaturas à mão e anexe o documento assinado.'
+          : `Marque todas as pessoas que precisam ${T.verbo}.`}
+      </p>
 
-      {escolhidos.length > 0 && (
+      {!soPapel && escolhidos.length > 0 && (
         <div className="sig-progress" aria-label={`${assinaram} de ${escolhidos.length} ${T.passadoPl}`}>
           <span>
             {assinaram} de {escolhidos.length} {T.passadoPl}
@@ -312,7 +321,7 @@ function EtapaAssinatura({ reg, etapa }) {
       <ul className="signers">
         {perfis.map((p) => {
           const a = escolhidos.find((x) => x.nome === p.nome)
-          const st = a && statusAssinante(a, T)
+          const st = a && (soPapel ? { texto: 'Assina no documento impresso', classe: 'sig-none' } : statusAssinante(a, T))
           const aberto = assinando === p.nome
           return (
             <motion.li key={p.nome} layout="position" className={a ? 'signer signer-on' : 'signer'}>
@@ -342,7 +351,7 @@ function EtapaAssinatura({ reg, etapa }) {
                     <span className={st ? `sig-status ${st.classe}` : ''}>{st ? st.texto : p.papel}</span>
                   </span>
                 </button>
-                {a && !a.assinado && !aberto && (
+                {!soPapel && a && !a.assinado && !aberto && (
                   <button type="button" className="chip signer-sign" onClick={() => { setAssinando(p.nome); setImagem('') }}>
                     <PenLine size={15} /> {T.Verbo}
                   </button>
@@ -378,21 +387,33 @@ function EtapaAssinatura({ reg, etapa }) {
         })}
       </ul>
 
-      <motion.button type="button" className="btn btn-primary" whileTap={{ scale: 0.97 }} disabled={semPedido === 0} onClick={pedir}>
-        <Send size={18} />
-        {escolhidos.length === 0
-          ? `Marque quem deve ${T.verbo}`
-          : semPedido === 0
-            ? 'Pedidos enviados'
-            : `Pedir ${T.nome.toLowerCase()} a ${semPedido} ${semPedido === 1 ? 'pessoa' : 'pessoas'}`}
-      </motion.button>
+      {!soPapel && (
+        <motion.button type="button" className="btn btn-primary" whileTap={{ scale: 0.97 }} disabled={semPedido === 0} onClick={pedir}>
+          <Send size={18} />
+          {escolhidos.length === 0
+            ? `Marque quem deve ${T.verbo}`
+            : semPedido === 0
+              ? 'Pedidos enviados'
+              : `Pedir ${T.nome.toLowerCase()} a ${semPedido} ${semPedido === 1 ? 'pessoa' : 'pessoas'}`}
+        </motion.button>
+      )}
 
-      <div className="paper">
-        <button type="button" className="paper-toggle" aria-expanded={papel} onClick={() => setPapel((v) => !v)}>
+      <div className={soPapel ? 'paper paper-unico' : 'paper'}>
+        <button
+          type="button"
+          className="paper-toggle"
+          aria-expanded={papel}
+          onClick={() => !soPapel && setPapel((v) => !v)}
+          disabled={soPapel}
+        >
           <Printer size={18} />
           <span>
-            <strong>{T.Verbo} à mão no papel</strong>
-            <span>Imprima ou exporte o documento com espaço para cada pessoa marcada.</span>
+            <strong>{soPapel ? 'Assinatura no documento impresso' : `${T.Verbo} à mão no papel`}</strong>
+            <span>
+              {soPapel
+                ? '1. Imprima ou exporte. 2. Colha as assinaturas. 3. Anexe a foto ou o PDF do documento assinado.'
+                : 'Imprima ou exporte o documento com espaço para cada pessoa marcada.'}
+            </span>
           </span>
         </button>
         <AnimatePresence initial={false}>

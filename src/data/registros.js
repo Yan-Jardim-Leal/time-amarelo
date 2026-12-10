@@ -55,12 +55,15 @@ const ASSINATURA = {
   pergunta: 'Quem assina este registro?',
   acao: 'Assinar e finalizar',
   assinatura: true,
+  // O RS 7 exige assinatura formal: só vale a assinatura à mão no documento impresso
+  soPapel: true,
   campos: [],
 }
 // Todos os RS são rubricados, menos o RS 7 (ocorrência), que é assinado.
 // O id continua 'assinatura' para os dados salvos não mudarem.
 const RUBRICA = {
   ...ASSINATURA,
+  soPapel: false,
   nome: 'Rubrica',
   pergunta: 'Quem rubrica este registro?',
   acao: 'Rubricar e finalizar',
@@ -187,6 +190,8 @@ const SIMULACRO = [
 export const RS = {
   RS1: {
     titulo: 'Vistoria, inspeção ou fiscalização',
+    // Nome do grupo no Art. 201.º, usado nos relatórios formais
+    oficial: 'Relatórios de vistoria, inspeção e fiscalização',
     resumo: 'Data, entidade, conclusões, relatório e medidas a adotar.',
     relato: [
       data,
@@ -220,6 +225,8 @@ export const RS = {
   },
   RS2: {
     titulo: 'Anomalia nas instalações',
+    // Nome do grupo no Art. 201.º, usado nos relatórios formais
+    oficial: 'Relatórios de anomalias relacionadas com as instalações técnicas',
     resumo: 'Descrição, impacto, data de deteção e duração da reparação.',
     alvo: 'instalacoes',
     dica: 'Descreva a anomalia (opcional).',
@@ -228,6 +235,8 @@ export const RS = {
   },
   RS3: {
     titulo: 'Anomalia em equipamento',
+    // Nome do grupo no Art. 201.º, usado nos relatórios formais
+    oficial: 'Relatórios de anomalias relacionadas com os equipamentos e sistemas de segurança',
     resumo: 'Equipamento, descrição, impacto, deteção e duração da reparação.',
     alvo: 'equipamentos',
     dica: 'Descreva a anomalia (opcional).',
@@ -236,6 +245,8 @@ export const RS = {
   },
   RS4: {
     titulo: 'Manutenção nas instalações',
+    // Nome do grupo no Art. 201.º, usado nos relatórios formais
+    oficial: 'Relação das ações de manutenção efetuadas nas instalações técnicas',
     resumo: 'Elemento, tipo e motivo da ação, data e responsável.',
     alvo: 'instalacoes',
     dica: 'Tipo e motivo da manutenção (opcional).',
@@ -244,6 +255,8 @@ export const RS = {
   },
   RS5: {
     titulo: 'Manutenção em equipamento',
+    // Nome do grupo no Art. 201.º, usado nos relatórios formais
+    oficial: 'Relação das ações de manutenção efetuadas nos equipamentos e sistemas de segurança',
     resumo: 'Elemento, tipo e motivo da ação, data, responsável e relatório.',
     alvo: 'equipamentos',
     dica: 'Tipo e motivo da manutenção (opcional).',
@@ -252,6 +265,8 @@ export const RS = {
   },
   RS6: {
     titulo: 'Modificações, alterações e trabalhos perigosos',
+    // Nome do grupo no Art. 201.º, usado nos relatórios formais
+    oficial: 'Descrição das modificações, alterações e trabalhos perigosos efetuados',
     resumo: 'Descrição, localização, datas de início e fim.',
     relato: [
       {
@@ -274,6 +289,8 @@ export const RS = {
   },
   RS7: {
     titulo: 'Ocorrência',
+    // Nome do grupo no Art. 201.º, usado nos relatórios formais
+    oficial: 'Relatórios de ocorrências relacionadas com a segurança contra incêndio',
     resumo: 'Data, ocorrência e relatório.',
     dica: 'O que aconteceu, onde e se alguém se feriu.',
     relato: [data],
@@ -294,6 +311,8 @@ export const RS = {
   },
   RS8: {
     titulo: 'Intervenção dos bombeiros ou emergência',
+    // Nome do grupo no Art. 201.º, usado nos relatórios formais
+    oficial: 'Cópias dos relatórios de intervenção dos bombeiros ou de outras emergências na entidade',
     resumo: 'Data, ocorrência e cópia do relatório de intervenção.',
     relato: [
       { k: 'tipoIntervencao', tipo: 'opcoes', rotulo: 'Tipo', obrigatorio: true, opcoes: [{ valor: 'Intervenção' }, { valor: 'Emergência' }] },
@@ -315,6 +334,8 @@ export const RS = {
   },
   RS9: {
     titulo: 'Ação de formação',
+    // Nome do grupo no Art. 201.º, usado nos relatórios formais
+    oficial: 'Relatórios das ações de formação',
     resumo: 'Data, conteúdo, participantes e relatório sucinto.',
     relato: [
       { k: 'tipoAcao', tipo: 'text', rotulo: 'Tipo de ação', obrigatorio: true, placeholder: 'Ex.: Uso de extintores' },
@@ -343,6 +364,8 @@ export const RS = {
   },
   RS10: {
     titulo: 'Exercício de simulação',
+    // Nome do grupo no Art. 201.º, usado nos relatórios formais
+    oficial: 'Relatórios dos exercícios de simulação',
     resumo: 'Data, cenário, avaliação e relatório sucinto.',
     relato: [
       { k: 'exercicio', tipo: 'text', rotulo: 'Exercício', obrigatorio: true, placeholder: 'Ex.: Simulacro de evacuação do galpão 2' },

@@ -31,5 +31,6 @@ use **Empresa > Ver o tutorial de novo**.
 - `src/components/Movimentacoes.jsx`: histórico de movimentações dos documentos (aba Histórico em Registros e no detalhe de cada registro)
 - `src/lib/fotos.js`: fotos anexadas aos registros, guardadas no IndexedDB
 - `src/lib/quantitativo.js` e `src/screens/ImportarQuantitativo.jsx`: leitura do quantitativo de equipamentos em PDF; `src/lib/planta-envio.js` posiciona os equipamentos pelos códigos escritos na prancha
+- `src/screens/Exportar.jsx`, `src/lib/exportar.js` e `exportar-colunas.js`: exportação dos registros por período: relatório formal em PDF (identificação, título oficial de cada grupo do Art. 201.º, rubricas em miniatura e validação), planilha XLSX ou ZIP com o documento completo de cada registro, com compartilhamento
 - `src/lib/alertas.js`, `src/screens/Manutencoes.jsx` e `src/components/AlertasPopup.jsx`: manutenções periódicas e avisos (pop-up no app; os e-mails ficam registrados até existir um servidor de envio)
 - `src/components/`: marca, barra superior, folha inferior e toast
