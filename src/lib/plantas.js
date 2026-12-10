@@ -198,3 +198,17 @@ const EXEMPLOS = {
     ]),
   },
 }
+
+/** Apresentação: instala as plantas extraídas do projeto e tira as dos andares que não existem mais. */
+export async function instalarPlantas(pisos) {
+  for (const andar of Object.keys(meta)) {
+    if (!pisos.some((p) => p.andar === andar)) await apagarArquivo(`planta:${andar}`)
+  }
+  const novo = {}
+  for (const p of pisos) {
+    const blob = await (await fetch(p.imagem)).blob()
+    await gravarArquivo(`planta:${p.andar}`, blob)
+    novo[p.andar] = { nome: `${p.andar}, projeto de SCI`, largura: p.largura, altura: p.altura, atualizadoEm: new Date().toISOString(), versao: Date.now() }
+  }
+  publicar(novo)
+}

@@ -3,6 +3,7 @@ import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react
 import Splash from './screens/Splash'
 import Login from './screens/Login'
 import Tutorial from './screens/Tutorial'
+import ConfigurarEdificio from './screens/ConfigurarEdificio'
 import Home from './screens/Home'
 import Scanner from './screens/Scanner'
 import Alerts from './screens/Alerts'
@@ -41,12 +42,15 @@ const SCREENS = {
   exportar: Exportar,
 }
 
-// splash -> login -> tutorial (só no primeiro acesso) -> app
+// splash -> login -> tutorial e montagem do edifício (só no primeiro acesso) -> app
 export default function App() {
   const [fase, setFase] = useState('splash')
   const [email, setEmail] = useState(() => storage.sessao())
 
-  const depoisDoLogin = useCallback(() => (storage.tutorialVisto() ? 'app' : 'tutorial'), [])
+  const depoisDoLogin = useCallback(
+    () => (!storage.tutorialVisto() ? 'tutorial' : !storage.edificioConfigurado() ? 'edificio' : 'app'),
+    [],
+  )
 
   const fimSplash = useCallback(() => {
     setFase((f) => (f === 'splash' ? (email ? depoisDoLogin() : 'login') : f))
@@ -63,6 +67,11 @@ export default function App() {
 
   const fimTutorial = useCallback(() => {
     storage.marcarTutorial()
+    setFase(storage.edificioConfigurado() ? 'app' : 'edificio')
+  }, [])
+
+  const fimEdificio = useCallback(() => {
+    storage.marcarEdificio()
     setFase('app')
   }, [])
 
@@ -78,6 +87,11 @@ export default function App() {
         storage.resetarTutorial()
         setFase('tutorial')
       },
+      // Apresentação: volta para o envio do projeto do edifício
+      montarEdificio: () => {
+        storage.resetarEdificio()
+        setFase('edificio')
+      },
     }),
     [email],
   )
@@ -92,6 +106,7 @@ export default function App() {
                 {fase === 'splash' && <Splash key="splash" onDone={fimSplash} />}
                 {fase === 'login' && <Login key="login" onLogin={entrar} />}
                 {fase === 'tutorial' && <Tutorial key="tutorial" onDone={fimTutorial} />}
+                {fase === 'edificio' && <ConfigurarEdificio key="edificio" onPronto={fimEdificio} onPular={fimEdificio} />}
                 {fase === 'app' && (
                   // Entrada do app: leve "zoom de abertura", como abrir um app na tela inicial
                   <motion.div

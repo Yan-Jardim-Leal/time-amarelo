@@ -332,3 +332,28 @@ export function salvarConfigAlertas(novo) {
   config = { ...config, ...novo }
   gravar()
 }
+
+/**
+ * Apresentação: troca os equipamentos pelos detectados no projeto enviado.
+ * As instalações continuam (são do edifício todo), mas passam para os novos pisos.
+ * Devolve o mapa código antigo → novo, para os registros existentes continuarem ligados.
+ */
+export function carregarEdificio(novos, andares) {
+  const antigos = elementos.filter((e) => e.categoria === 'equipamento')
+  const andaresAntigos = andaresDe(elementos)
+  // Cada equipamento antigo vira um novo do mesmo tipo (ou qualquer um, se o tipo não existe mais)
+  const mapa = {}
+  const usados = {}
+  for (const e of antigos) {
+    const mesmos = novos.filter((n) => n.tipo === e.tipo)
+    const fonte = mesmos.length ? mesmos : novos
+    const k = (usados[e.tipo] = (usados[e.tipo] ?? -1) + 1)
+    mapa[e.id] = fonte[k % fonte.length].id
+  }
+  const instalacoes = elementos
+    .filter((e) => e.categoria === 'instalacao')
+    .map((e) => ({ ...e, andar: andares[Math.max(0, andaresAntigos.indexOf(e.andar)) % andares.length], planta: null }))
+  elementos = [...novos, ...instalacoes]
+  gravar()
+  return mapa
+}

@@ -329,3 +329,8 @@ export function paraAssinar(lista, nome) {
 export function assinadosPor(lista, nome) {
   return lista.filter((r) => r.assinantes.some((a) => a.nome === nome && a.assinado))
 }
+
+/** Troca códigos de itens nos registros (usado quando o cadastro de equipamentos é substituído). */
+export function remapearItens(mapa) {
+  publicar(registros.map((r) => (r.itens.some((i) => mapa[i]) ? { ...r, itens: r.itens.map((i) => mapa[i] || i) } : r)))
+}

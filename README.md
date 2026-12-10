@@ -12,6 +12,14 @@ npm install
 npm run dev
 ```
 
+Para começar do zero (intro, login, tutorial e montagem do edifício), apagando tudo o que o app guardou no navegador:
+
+```bash
+npm run dev:limpo
+```
+
+Com o servidor já rodando, basta abrir o app com `?reset` no endereço, por exemplo `http://localhost:5173/?reset`.
+
 Qualquer e-mail e senha entram. O tutorial aparece só no primeiro login; para ver de novo,
 use **Empresa > Ver o tutorial de novo**.
 
@@ -44,6 +52,7 @@ use **Empresa > Ver o tutorial de novo**.
 - `src/lib/quantitativo.js` e `src/screens/ImportarQuantitativo.jsx`: leitura do quantitativo de equipamentos em PDF; `src/lib/planta-envio.js` posiciona os equipamentos pelos códigos escritos na prancha
 - `src/screens/Exportar.jsx`, `src/lib/exportar.js` e `exportar-colunas.js`: exportação dos registros por período: relatório formal em PDF (identificação, título oficial de cada grupo do Art. 201.º, rubricas em miniatura e validação), planilha XLSX ou ZIP com o documento completo de cada registro, com compartilhamento
 - `src/lib/qr.js`: leitura de QR pela câmera (leitor nativo do navegador ou jsQR) e por foto, e etiquetas de QR para imprimir; `src/components/FichaEquipamento.jsx` mostra o histórico do equipamento lido
+- `src/screens/ConfigurarEdificio.jsx` e `src/data/apresentacao.js`: apresentação do primeiro acesso. A pessoa envia o projeto de SCI em PDF e o app encena a análise, carregando as plantas e os equipamentos extraídos do projeto P1045-SCI por `scripts/extrair-apresentacao.py` (imagens em `public/apresentacao`)
 - `src/lib/alertas.js`, `src/screens/Manutencoes.jsx` e `src/components/AlertasPopup.jsx`: manutenções periódicas e avisos (pop-up no app; os e-mails ficam registrados até existir um servidor de envio)
 - `src/components/`: marca, barra superior, folha inferior e toast
 
