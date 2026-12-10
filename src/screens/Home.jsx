@@ -1,7 +1,8 @@
 import { motion } from 'motion/react'
-import { Bell, Building2, ChevronRight, QrCode, Siren } from 'lucide-react'
+import { Bell, Building2, ChevronRight, ClipboardPen, FolderOpen, QrCode } from 'lucide-react'
 import SignalMark from '../components/SignalMark'
 import { useNav } from '../lib/navigation'
+import { etapaAtual, finalizado, useRegistros } from '../lib/registros-store'
 import { avisos, empresa, pendencias, usuario } from '../data/mock'
 
 // Entrada orquestrada só na primeira vez que a home aparece.
@@ -15,6 +16,8 @@ const TAP = { scale: 0.97 }
 export default function Home() {
   const nav = useNav()
   const criticas = pendencias.filter((p) => p.nivel === 'critico').length
+  const abertos = useRegistros().filter((r) => !finalizado(r))
+  const assinar = abertos.filter((r) => etapaAtual(r).assinatura).length
 
   return (
     <div className="screen home">
@@ -92,13 +95,34 @@ export default function Home() {
           variants={ITEM}
           whileTap={TAP}
           className="tile tile-incident"
-          onClick={() => nav.push('incident', {}, 'modal')}
+          onClick={() => nav.push('registro', {}, 'modal')}
         >
-          <Siren size={28} />
+          <ClipboardPen size={28} />
           <span className="tile-text">
-            <span className="tile-title-sm">Registrar ocorrência</span>
-            <span className="tile-desc">Incêndio, equipamento danificado, rota obstruída</span>
+            <span className="tile-title-sm">Novo registro</span>
+            <span className="tile-desc">Anomalia, manutenção, ocorrência e outros</span>
           </span>
+        </motion.button>
+
+        <motion.button
+          type="button"
+          variants={ITEM}
+          whileTap={TAP}
+          className="tile tile-registros"
+          onClick={() => nav.push('registros')}
+        >
+          <span className="tile-icon">
+            <FolderOpen size={24} />
+          </span>
+          <span className="tile-text">
+            <span className="tile-title-sm">Registros</span>
+            <span className="tile-desc">
+              {abertos.length === 0
+                ? 'Nada pendente'
+                : `${abertos.length} ${abertos.length === 1 ? 'pendente' : 'pendentes'}${assinar ? `, ${assinar} para assinar` : ''}`}
+            </span>
+          </span>
+          <ChevronRight size={20} style={{ marginLeft: 'auto' }} />
         </motion.button>
 
         <motion.section variants={ITEM} className="home-next">

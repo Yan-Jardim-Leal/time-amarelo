@@ -20,54 +20,54 @@ export const usuario = {
   cargo: 'Técnica de segurança',
 }
 
-// status: 'ok' | 'pendente' | 'vencido'
+// Cadastro de equipamentos e instalações. status: 'ok' | 'pendente' | 'vencido'
+const eq = (id, tipo, detalhe, andar, local, posicao, ultimaInspecao, proximaManutencao, status) => ({
+  id,
+  tipo,
+  detalhe,
+  andar,
+  local,
+  posicao,
+  ultimaInspecao,
+  proximaManutencao,
+  status,
+})
+
 export const equipamentos = [
-  {
-    id: 'EX-014',
-    tipo: 'Extintor',
-    detalhe: 'Pó químico ABC, 6 kg',
-    local: 'Galpão 2, coluna C4',
-    ultimaInspecao: '2026-11-10',
-    proximaManutencao: '2026-12-14',
-    status: 'pendente',
-  },
-  {
-    id: 'EX-021',
-    tipo: 'Extintor',
-    detalhe: 'CO₂, 6 kg',
-    local: 'Sala de painéis elétricos',
-    ultimaInspecao: '2026-11-28',
-    proximaManutencao: '2027-05-02',
-    status: 'ok',
-  },
-  {
-    id: 'EX-033',
-    tipo: 'Extintor',
-    detalhe: 'Água pressurizada, 10 L',
-    local: 'Almoxarifado',
-    ultimaInspecao: '2026-09-02',
-    proximaManutencao: '2026-11-30',
-    status: 'vencido',
-  },
-  {
-    id: 'HD-03',
-    tipo: 'Hidrante',
-    detalhe: 'Abrigo com 2 mangueiras de 15 m',
-    local: 'Pátio de carga, portão 1',
-    ultimaInspecao: '2026-10-21',
-    proximaManutencao: '2026-12-21',
-    status: 'pendente',
-  },
-  {
-    id: 'LE-22',
-    tipo: 'Iluminação de emergência',
-    detalhe: 'Bloco autônomo 2×LED',
-    local: 'Escada B, 1º andar',
-    ultimaInspecao: '2026-11-15',
-    proximaManutencao: '2027-02-15',
-    status: 'ok',
-  },
+  eq('EX-014', 'Extintor', 'Pó químico ABC, 6 kg', 'Térreo', 'Galpão 2', 'coluna C4', '2026-11-10', '2026-12-14', 'pendente'),
+  eq('EX-015', 'Extintor', 'Pó químico ABC, 6 kg', 'Térreo', 'Galpão 2', 'portão de carga', '2026-11-10', '2027-03-20', 'ok'),
+  eq('EX-021', 'Extintor', 'CO₂, 6 kg', 'Térreo', 'Sala de painéis', 'ao lado do QGBT', '2026-11-28', '2027-05-02', 'ok'),
+  eq('EX-033', 'Extintor', 'Água pressurizada, 10 L', 'Térreo', 'Almoxarifado', 'entrada', '2026-09-02', '2026-11-30', 'vencido'),
+  eq('EX-040', 'Extintor', 'Pó químico ABC, 4 kg', '1º andar', 'Escritórios', 'corredor central', '2026-11-18', '2027-04-10', 'ok'),
+  eq('EX-041', 'Extintor', 'CO₂, 6 kg', '1º andar', 'Sala de servidores', 'porta', '2026-11-18', '2027-04-10', 'ok'),
+  eq('EX-052', 'Extintor', 'Pó químico ABC, 6 kg', '2º andar', 'Refeitório', 'cozinha', '2026-10-30', '2027-01-08', 'pendente'),
+  eq('HD-03', 'Hidrante', 'Abrigo com 2 mangueiras de 15 m', 'Térreo', 'Pátio de carga', 'portão 1', '2026-10-21', '2026-12-21', 'pendente'),
+  eq('HD-04', 'Hidrante', 'Abrigo com 2 mangueiras de 15 m', '1º andar', 'Escritórios', 'escada A', '2026-10-21', '2027-01-21', 'ok'),
+  eq('LE-22', 'Iluminação de emergência', 'Bloco autônomo 2×LED', '1º andar', 'Escada B', 'patamar', '2026-11-15', '2027-02-15', 'ok'),
+  eq('LE-23', 'Iluminação de emergência', 'Bloco autônomo 2×LED', '2º andar', 'Escada B', 'patamar', '2026-11-15', '2027-02-15', 'ok'),
+  eq('DF-07', 'Detector de fumaça', 'Óptico endereçável', '1º andar', 'Sala de servidores', 'teto', '2026-08-12', '2026-12-12', 'pendente'),
+  eq('DF-08', 'Detector de fumaça', 'Óptico endereçável', '2º andar', 'Refeitório', 'teto', '2026-08-12', '2027-02-12', 'ok'),
+  eq('AM-02', 'Acionador manual', 'Botoeira tipo quebra-vidro', 'Térreo', 'Galpão 2', 'saída de emergência', '2026-11-02', '2027-05-02', 'ok'),
 ]
+
+export const instalacoes = [
+  { id: 'IN-SADI', tipo: 'Detecção e alarme', detalhe: 'Central do SADI e laço de detectores', andar: 'Térreo', local: 'Portaria', posicao: 'central' },
+  { id: 'IN-RH', tipo: 'Hidráulica', detalhe: 'Rede de hidrantes e bomba de incêndio', andar: 'Térreo', local: 'Casa de bombas', posicao: 'bomba principal' },
+  { id: 'IN-SPK2', tipo: 'Hidráulica', detalhe: 'Sprinklers do galpão 2', andar: 'Térreo', local: 'Galpão 2', posicao: 'válvula de governo' },
+  { id: 'IN-PCF-A', tipo: 'Compartimentação', detalhe: 'Portas corta-fogo da escada A', andar: '1º andar', local: 'Escada A', posicao: 'todos os pavimentos' },
+  { id: 'IN-PCF-B', tipo: 'Compartimentação', detalhe: 'Portas corta-fogo da escada B', andar: '2º andar', local: 'Escada B', posicao: 'todos os pavimentos' },
+  { id: 'IN-QGBT', tipo: 'Elétrica', detalhe: 'Quadro geral de baixa tensão', andar: 'Térreo', local: 'Sala de painéis', posicao: 'QGBT' },
+  { id: 'IN-ILE', tipo: 'Elétrica', detalhe: 'Circuito de iluminação de emergência', andar: '1º andar', local: 'Escritórios', posicao: 'quadro QD-1' },
+  { id: 'IN-SIN', tipo: 'Sinalização', detalhe: 'Placas fotoluminescentes de rota de fuga', andar: '2º andar', local: 'Refeitório', posicao: 'rota até escada B' },
+]
+
+export function acharItem(id) {
+  return [...equipamentos, ...instalacoes].find((e) => e.id === id)
+}
+
+export function ondeFica(item) {
+  return [item.andar, item.local, item.posicao].filter(Boolean).join(', ')
+}
 
 export const pendencias = [
   {

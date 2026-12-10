@@ -7,7 +7,9 @@ import Home from './screens/Home'
 import Scanner from './screens/Scanner'
 import Alerts from './screens/Alerts'
 import Company from './screens/Company'
-import Incident from './screens/Incident'
+import Registro from './screens/Registro'
+import Registros from './screens/Registros'
+import RegistroDetalhe from './screens/RegistroDetalhe'
 import { Navigator } from './lib/navigation'
 import { AppContext } from './lib/app-context'
 import { ToastProvider } from './components/Toast'
@@ -19,7 +21,9 @@ const SCREENS = {
   scanner: Scanner,
   alerts: Alerts,
   company: Company,
-  incident: Incident,
+  registro: Registro,
+  registros: Registros,
+  registroDetalhe: RegistroDetalhe,
 }
 
 // splash -> login -> tutorial (só no primeiro acesso) -> app

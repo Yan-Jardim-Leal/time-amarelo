@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
-import { Camera, ClipboardCheck, ScanLine, Siren } from 'lucide-react'
+import { Camera, ClipboardCheck, ClipboardPen, ScanLine } from 'lucide-react'
 import TopBar from '../components/TopBar'
 import BottomSheet from '../components/BottomSheet'
 import { useToast } from '../components/Toast'
 import { useNav } from '../lib/navigation'
-import { acharEquipamento, equipamentos, formatarData } from '../data/mock'
+import { acharEquipamento, equipamentos, formatarData, ondeFica } from '../data/mock'
 
 const STATUS = {
   ok: { texto: 'Em dia', classe: 'pill-ok' },
@@ -177,7 +177,7 @@ export default function Scanner() {
             <dl className="equip-grid">
               <div>
                 <dt>Local</dt>
-                <dd>{equip.local}</dd>
+                <dd>{ondeFica(equip)}</dd>
               </div>
               <div>
                 <dt>Última inspeção</dt>
@@ -206,12 +206,12 @@ export default function Scanner() {
                 className="btn btn-ghost"
                 whileTap={{ scale: 0.97 }}
                 onClick={() => {
-                  const { id, local } = equip
+                  const { id } = equip
                   setEquip(null)
-                  nav.push('incident', { equipamento: id, local }, 'modal')
+                  nav.push('registro', { equipamento: id }, 'modal')
                 }}
               >
-                <Siren size={20} /> Registrar ocorrência
+                <ClipboardPen size={20} /> Fazer um registro
               </motion.button>
             </div>
           </div>

@@ -20,4 +20,8 @@ use **Empresa > Ver o tutorial de novo**.
 - `src/App.jsx`: fluxo intro > login > tutorial > app
 - `src/lib/navigation.jsx`: pilha de telas com transições nativas (push estilo iOS, modal em cartão, voltar arrastando da borda)
 - `src/screens/`: uma tela por arquivo
+- `src/screens/Registro.jsx`: quiz que classifica o registro entre RS 1 e RS 10 e coleta o relato inicial
+- `src/screens/Registros.jsx` e `RegistroDetalhe.jsx`: pendentes, finalizados e as etapas de cada registro
+- `src/data/registros.js`: relato e etapas de cada RS, e as perguntas do quiz
+- `src/lib/registros-store.js`: registros salvos no navegador, com exemplos iniciais
 - `src/components/`: marca, barra superior, folha inferior e toast
