@@ -2,9 +2,14 @@
 //
 // Cada registro começa com um RELATO curto (o mínimo para abrir o registro) e entra em
 // Pendentes. Dali avança por ETAPAS, cada uma com seus campos, observações e anexos,
-// até ser rubricado (ou assinado, no RS 7) e ir para Finalizados.
+// até ser rubricado e ir para Finalizados.
 
-export const MOEDA = 'R$'
+export const MOEDA = '€'
+
+/** Valor em euro no formato português: 1 234,50 € */
+export function emEuro(v) {
+  return Number(v).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })
+}
 
 /* ---------- Campos ---------- */
 
@@ -63,24 +68,14 @@ const CUSTOS = {
   acao: 'Salvar custos',
   campos: [{ k: 'custo', tipo: 'money', rotulo: 'Custo', obrigatorio: true }],
 }
-const ASSINATURA = {
-  id: 'assinatura',
-  nome: 'Assinatura',
-  pergunta: 'Quem assina este registro?',
-  acao: 'Assinar e finalizar',
-  assinatura: true,
-  // O RS 7 exige assinatura formal: só vale a assinatura à mão no documento impresso
-  soPapel: true,
-  campos: [],
-}
-// Todos os RS são rubricados, menos o RS 7 (ocorrência), que é assinado.
-// O id continua 'assinatura' para os dados salvos não mudarem.
+// Etapa final de todos os RS: rubrica no app ou no documento impresso
 const RUBRICA = {
-  ...ASSINATURA,
-  soPapel: false,
+  id: 'assinatura',
   nome: 'Rubrica',
   pergunta: 'Quem rubrica este registro?',
   acao: 'Rubricar e finalizar',
+  assinatura: true,
+  campos: [],
 }
 
 /* ---------- RS 10: etapas do exercício ou simulacro (Registos de Segurança, págs. 104 a 110) ---------- */
@@ -325,7 +320,7 @@ export const RS = {
           { k: 'corretivas', tipo: 'textarea', rotulo: 'Ações corretivas da ocorrência', obrigatorio: true },
         ],
       },
-      ASSINATURA,
+      RUBRICA,
     ],
   },
   RS8: {
@@ -477,11 +472,9 @@ export function agora() {
   return `${hoje()}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-/** Palavras da etapa final: rubrica em todos os RS, assinatura no RS 7. */
-export function termos(rs) {
-  return rs === 'RS7'
-    ? { nome: 'Assinatura', plural: 'assinaturas', verbo: 'assinar', Verbo: 'Assinar', passado: 'assinou', passadoPl: 'assinaram', feito: 'assinado', Feito: 'Assinado', imperativo: 'Assine' }
-    : { nome: 'Rubrica', plural: 'rubricas', verbo: 'rubricar', Verbo: 'Rubricar', passado: 'rubricou', passadoPl: 'rubricaram', feito: 'rubricado', Feito: 'Rubricado', imperativo: 'Rubrique' }
+/** Palavras da etapa final: todos os RS, inclusive o RS 7, são rubricados. */
+export function termos() {
+  return { nome: 'Rubrica', plural: 'rubricas', verbo: 'rubricar', Verbo: 'Rubricar', passado: 'rubricou', passadoPl: 'rubricaram', feito: 'rubricado', Feito: 'Rubricado', imperativo: 'Rubrique' }
 }
 
 export function rotuloRS(rs) {

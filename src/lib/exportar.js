@@ -78,7 +78,7 @@ const serial = (iso) => {
 // Estilos: 0 normal, 1 cabeçalho, 2 data, 3 moeda, 4 texto com quebra, 5 título, 6 nota
 const ESTILOS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;${esc(MOEDA)}&quot; #,##0.00"/></numFmts>
+<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00 &quot;${esc(MOEDA)}&quot;"/></numFmts>
 <fonts count="4"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font><font><sz val="9"/><color rgb="FF66635B"/><name val="Arial"/></font></fonts>
 <fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFF751F"/></patternFill></fill></fills>
 <borders count="2"><border/><border><bottom style="medium"><color rgb="FF1F1D1A"/></bottom></border></borders>

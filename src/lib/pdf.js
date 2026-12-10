@@ -8,7 +8,7 @@ import { perfilAtivo } from './perfil'
 import { dataBR, dataHoraBR, linhasCampo } from './formatar'
 
 /*
- * Documento do registro em PDF (A4), com um espaço para rubricar (ou assinar, no RS 7) à mão para cada
+ * Documento do registro em PDF (A4), com um espaço para rubricar à mão para cada
  * assinante escolhido. Quem já assinou no app aparece com a assinatura desenhada.
  * O jsPDF é carregado só quando alguém pede o documento.
  */
@@ -166,7 +166,7 @@ async function montar(reg) {
     await fotos(fotosDosAnexos(d.anexos))
   }
 
-  /* Rubricas (ou assinaturas, no RS 7): dois quadros por linha */
+  /* Rubricas: dois quadros por linha */
   secao(`${T.nome}s`)
   const lista = reg.assinantes.length ? reg.assinantes : [{ nome: '', papel: '', assinado: null }]
   const w = (L - 6) / 2

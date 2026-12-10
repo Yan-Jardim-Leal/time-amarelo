@@ -1,4 +1,4 @@
-import { MOEDA } from '../data/registros'
+import { emEuro } from '../data/registros'
 
 const pad = (n) => String(n).padStart(2, '0')
 
@@ -24,7 +24,7 @@ export function haQuanto(iso) {
 export function dinheiro(v) {
   const n = Number(v)
   if (!n) return 'Sem custo'
-  return `${MOEDA} ${n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  return emEuro(n)
 }
 
 /** Resultado por item agrupado: "Conforme: EX-014, EX-015. Não conforme: HD-03." */

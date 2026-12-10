@@ -19,7 +19,7 @@ const FILTROS = [
   ['', 'Tudo'],
   ['criado', 'Entradas'],
   ['etapa', 'Etapas'],
-  ['assinatura', 'Rubricas e assinaturas'],
+  ['assinatura', 'Rubricas'],
   ['finalizado', 'Finalizados'],
   ['documento', 'PDF e impressão'],
 ]

@@ -1,4 +1,4 @@
-import { MOEDA, RS, termos } from '../data/registros'
+import { RS, emEuro, termos } from '../data/registros'
 import { acharItem, ondeFica } from './elementos-store'
 import { etapaAtual, finalizado } from './registros-store'
 import { dataBR, dataHoraBR, textoNaoConformidades, textoResultados } from './formatar'
@@ -65,7 +65,7 @@ function anexos(r) {
   return nomes.join('; ')
 }
 
-/** Quem rubricou (ou assinou, no RS 7) e como; ou o que ainda falta. */
+/** Quem rubricou e como; ou o que ainda falta. */
 function rubrica(r) {
   const T = termos(r.rs)
   if (!r.assinantes?.length) return finalizado(r) ? T.Feito : 'Pendente'
@@ -157,7 +157,7 @@ export const COLUNAS = {
     col('Medidas preventivas', (r) => ev(r, 'medidas', 'preventivas'), null, 1.8),
     col('Ações corretivas da ocorrência', (r) => ev(r, 'medidas', 'corretivas'), null, 1.8),
     DATA,
-    { ...col('Assinatura', rubrica, null, 1.8), rubrica: true },
+    { ...col('Rubrica', rubrica, null, 1.8), rubrica: true },
   ],
   RS8: [
     col('Início', (r) => (v(r, 'inicio') ? dataHoraBR(v(r, 'inicio')) : ''), null, 1.1),
@@ -201,6 +201,6 @@ export function colunasDe(rs) {
 export function textoCelula(coluna, valor) {
   if (valor === '' || valor == null) return ''
   if (coluna.tipo === 'data') return dataBR(String(valor))
-  if (coluna.tipo === 'moeda') return Number(valor) ? `${MOEDA} ${Number(valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : 'Sem custo'
+  if (coluna.tipo === 'moeda') return Number(valor) ? emEuro(valor) : 'Sem custo'
   return String(valor)
 }

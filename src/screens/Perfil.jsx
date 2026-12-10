@@ -59,7 +59,7 @@ export default function Perfil({ nome }) {
           </button>
         )}
 
-        <h3 className="section-title">Rubricas e assinaturas</h3>
+        <h3 className="section-title">Rubricas</h3>
         <div className="segmented segmented-inline" role="tablist">
           {[
             ['pendentes', 'Pendentes', pendentes.length],
