@@ -1,9 +1,9 @@
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { Bell, Building2, ChevronRight, ClipboardPen, FolderOpen, QrCode } from 'lucide-react'
-import SignalMark from '../components/SignalMark'
 import { useNav } from '../lib/navigation'
-import { etapaAtual, finalizado, useRegistros } from '../lib/registros-store'
-import { avisos, empresa, pendencias, usuario } from '../data/mock'
+import { finalizado, paraAssinar, useRegistros } from '../lib/registros-store'
+import { avisos, empresa, iniciais, pendencias, primeiroNome } from '../data/mock'
+import { usePerfil } from '../lib/perfil'
 
 // Entrada orquestrada só na primeira vez que a home aparece.
 const LISTA = { hidden: {}, show: { transition: { staggerChildren: 0.06, delayChildren: 0.15 } } }
@@ -16,18 +16,35 @@ const TAP = { scale: 0.97 }
 export default function Home() {
   const nav = useNav()
   const criticas = pendencias.filter((p) => p.nivel === 'critico').length
-  const abertos = useRegistros().filter((r) => !finalizado(r))
-  const assinar = abertos.filter((r) => etapaAtual(r).assinatura).length
+  const eu = usePerfil()
+  const todos = useRegistros()
+  const abertos = todos.filter((r) => !finalizado(r))
+  const assinar = paraAssinar(todos, eu.nome).length
 
   return (
     <div className="screen home">
       <motion.div className="home-inner" variants={LISTA} initial="hidden" animate="show">
         <motion.header className="home-head" variants={ITEM}>
           <div>
-            <p className="home-hello">Olá, {usuario.nome}</p>
+            <p className="home-hello">Olá, {primeiroNome(eu.nome)}</p>
             <p className="home-company">{empresa.nome}</p>
           </div>
-          <SignalMark size={40} />
+          <motion.button
+            type="button"
+            className="me-btn"
+            whileTap={{ scale: 0.92 }}
+            onClick={() => nav.push('perfil')}
+            aria-label={assinar ? `Seu perfil, ${assinar} aguardando você` : 'Seu perfil'}
+          >
+            <span className="avatar avatar-lg">{iniciais(eu.nome)}</span>
+            <AnimatePresence>
+              {assinar > 0 && (
+                <motion.span className="badge" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}>
+                  {assinar}
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.button>
         </motion.header>
 
         <motion.button
@@ -119,7 +136,7 @@ export default function Home() {
             <span className="tile-desc">
               {abertos.length === 0
                 ? 'Nada pendente'
-                : `${abertos.length} ${abertos.length === 1 ? 'pendente' : 'pendentes'}${assinar ? `, ${assinar} para assinar` : ''}`}
+                : `${abertos.length} ${abertos.length === 1 ? 'pendente' : 'pendentes'}${assinar ? `, ${assinar} aguardando você` : ''}`}
             </span>
           </span>
           <ChevronRight size={20} style={{ marginLeft: 'auto' }} />

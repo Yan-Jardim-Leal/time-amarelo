@@ -1,14 +1,16 @@
 import { motion } from 'motion/react'
-import { BookOpen, LogOut, ShieldCheck } from 'lucide-react'
+import { BookOpen, ChevronRight, LogOut, ShieldCheck } from 'lucide-react'
 import TopBar from '../components/TopBar'
 import { useApp } from '../lib/app-context'
-import { empresa, equipamentos, formatarData } from '../data/mock'
+import { empresa, equipamentos, formatarData, iniciais } from '../data/mock'
+import { useNav } from '../lib/navigation'
 
 const CORES = { ok: 'var(--rota)', pendente: 'var(--sinal)', vencido: 'var(--extintor)' }
 const NOMES = { ok: 'Em dia', pendente: 'Atenção', vencido: 'Vencido' }
 
 export default function Company() {
   const app = useApp()
+  const nav = useNav()
   const total = equipamentos.length
   const contagem = ['ok', 'pendente', 'vencido'].map((s) => ({
     status: s,
@@ -65,16 +67,16 @@ export default function Company() {
           <ul className="people">
             {empresa.brigada.map((p) => (
               <li key={p.nome}>
-                <span className="avatar" aria-hidden>
-                  {p.nome
-                    .split(' ')
-                    .map((s) => s[0])
-                    .join('')}
-                </span>
-                <span>
-                  <span className="panel-strong">{p.nome}</span>
-                  <span className="panel-muted">{p.papel}</span>
-                </span>
+                <button type="button" className="person-btn" onClick={() => nav.push('perfil', { nome: p.nome })}>
+                  <span className="avatar" aria-hidden>
+                    {iniciais(p.nome)}
+                  </span>
+                  <span>
+                    <span className="panel-strong">{p.nome}</span>
+                    <span className="panel-muted">{p.papel}</span>
+                  </span>
+                  <ChevronRight size={18} style={{ marginLeft: 'auto' }} />
+                </button>
               </li>
             ))}
           </ul>

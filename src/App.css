@@ -2215,3 +2215,284 @@ button.protocolo {
   width: 100%;
   text-align: left;
 }
+
+/* ================= Assinaturas ================= */
+
+.sig-progress {
+  display: grid;
+  gap: 6px;
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+
+.sig-bar {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--concreto);
+  overflow: hidden;
+}
+
+.sig-bar span {
+  position: absolute;
+  inset: 0;
+  background: var(--rota);
+  transform-origin: 0 50%;
+}
+
+.signers {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.signer {
+  border-radius: var(--r-md);
+  box-shadow: inset 0 0 0 2px var(--linha);
+  transition: box-shadow 0.15s, background-color 0.15s;
+}
+
+.signer-on {
+  background: var(--atencao-claro);
+  box-shadow: inset 0 0 0 2px var(--grafite);
+}
+
+.signer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 10px;
+}
+
+.signer-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  padding: 10px 0 10px 14px;
+  text-align: left;
+}
+
+.signer-check:disabled {
+  cursor: default;
+}
+
+.signer-on .pick-box {
+  background: var(--grafite);
+  color: var(--sinal);
+}
+
+.signer-sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  min-height: 38px;
+  padding: 0 12px;
+  background: var(--papel);
+}
+
+.signer-check .pick-text {
+  min-width: 0;
+}
+
+.sig-status {
+  font-weight: 600;
+}
+
+.sig-ok {
+  color: var(--rota);
+}
+
+.sig-wait {
+  color: #7a5800;
+}
+
+.sig-none {
+  color: var(--muted);
+}
+
+.you-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--grafite);
+  color: var(--sinal);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  vertical-align: 2px;
+}
+
+.signer-pad {
+  overflow: hidden;
+}
+
+.signer-pad > * {
+  margin: 0 14px 10px;
+}
+
+.signer-pad .sig {
+  background: #fff;
+}
+
+.signer-pad-btns {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 8px;
+  padding-bottom: 4px;
+}
+
+.doc-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.doc-btns .btn {
+  padding: 0 12px;
+}
+
+.paper {
+  border-radius: var(--r-md);
+  background: var(--concreto);
+}
+
+.paper-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 14px;
+  text-align: left;
+}
+
+.paper-toggle > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.paper-toggle span {
+  display: grid;
+  gap: 2px;
+  font-size: var(--t-sm);
+  color: var(--grafite-2);
+}
+
+.paper-toggle strong {
+  font-size: var(--t-md);
+  color: var(--grafite);
+}
+
+.paper-body {
+  overflow: hidden;
+}
+
+.paper-inner {
+  display: grid;
+  gap: 12px;
+  padding: 0 14px 14px;
+}
+
+.paper .photo-btn {
+  background: var(--papel);
+}
+
+.fim-banner .doc-btns {
+  margin-top: 10px;
+}
+
+.hist-sigs {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hist-sigs img {
+  display: block;
+  max-width: 100%;
+  height: 60px;
+  object-fit: contain;
+  object-position: left;
+  border-bottom: 2px dashed var(--linha);
+}
+
+/* ================= Perfil ================= */
+
+.me-btn {
+  position: relative;
+  border-radius: 50%;
+}
+
+.me-btn .badge {
+  top: -4px;
+  right: -6px;
+  box-shadow: 0 0 0 3px var(--concreto);
+}
+
+.avatar-lg {
+  width: 46px;
+  height: 46px;
+  font-size: var(--t-md);
+  box-shadow: inset 0 0 0 2px var(--grafite);
+}
+
+.avatar-xl {
+  width: 72px;
+  height: 72px;
+  font-size: var(--t-xl);
+  font-stretch: 125%;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 3px var(--grafite);
+}
+
+.perfil-inner {
+  display: grid;
+  gap: 14px;
+  padding: 4px 18px 48px;
+}
+
+.perfil-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 0 4px;
+}
+
+.perfil-name {
+  font-size: var(--t-xl);
+}
+
+.perfil-head .you-tag {
+  margin: 6px 0 0;
+}
+
+.reg-list-flat {
+  padding: 0;
+}
+
+.stage-pill svg {
+  vertical-align: -2px;
+}
+
+.trocar {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 18px;
+  border-top: 2px dashed var(--linha);
+}
+
+.person-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+}

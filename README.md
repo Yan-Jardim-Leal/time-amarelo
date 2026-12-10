@@ -24,4 +24,6 @@ use **Empresa > Ver o tutorial de novo**.
 - `src/screens/Registros.jsx` e `RegistroDetalhe.jsx`: pendentes, finalizados e as etapas de cada registro
 - `src/data/registros.js`: relato e etapas de cada RS, e as perguntas do quiz
 - `src/lib/registros-store.js`: registros salvos no navegador, com exemplos iniciais
+- `src/screens/Perfil.jsx` e `src/lib/perfil.js`: perfil em uso e as assinaturas pendentes de cada pessoa
+- `src/lib/pdf.js`: documento do registro em PDF, com espaço para assinar à mão
 - `src/components/`: marca, barra superior, folha inferior e toast

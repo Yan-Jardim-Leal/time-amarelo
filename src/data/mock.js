@@ -15,9 +15,19 @@ export const empresa = {
   ],
 }
 
-export const usuario = {
-  nome: 'Marina',
-  cargo: 'Técnica de segurança',
+// Perfis que podem entrar no app e assinar registros
+export const perfis = [{ nome: 'Marina Alves', papel: 'Técnica de segurança' }, ...empresa.brigada]
+
+export function iniciais(nome) {
+  return nome
+    .split(' ')
+    .map((s) => s[0])
+    .join('')
+    .slice(0, 2)
+}
+
+export function primeiroNome(nome) {
+  return nome.split(' ')[0]
 }
 
 // Cadastro de equipamentos e instalações. status: 'ok' | 'pendente' | 'vencido'

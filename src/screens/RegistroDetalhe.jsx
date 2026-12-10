@@ -1,15 +1,27 @@
 import { useState } from 'react'
 import { AnimatePresence, LayoutGroup, motion, useAnimate } from 'motion/react'
-import { Clock, Paperclip, PenLine, Send, UserRound } from 'lucide-react'
+import { Check, FileDown, Paperclip, PenLine, Printer, Send, UserRound } from 'lucide-react'
 import TopBar from '../components/TopBar'
 import Fluxo from '../components/Fluxo'
 import FormField from '../components/FormField'
 import SignaturePad from '../components/SignaturePad'
 import { useToast } from '../components/Toast'
-import { concluirEtapa, etapaAtual, etapasDe, finalizado, pedirAssinatura, useRegistro } from '../lib/registros-store'
-import { dataHoraBR, valorCampo } from '../lib/formatar'
-import { acharItem, empresa, ondeFica, usuario } from '../data/mock'
-import { RS, camposFaltando, rotuloRS, valoresIniciais } from '../data/registros'
+import {
+  alternarAssinante,
+  assinarComo,
+  concluirEtapa,
+  enviarPedidos,
+  etapaAtual,
+  etapasDe,
+  finalizado,
+  finalizarComPapel,
+  useRegistro,
+} from '../lib/registros-store'
+import { usePerfil } from '../lib/perfil'
+import { exportarPDF, imprimir } from '../lib/pdf'
+import { dataBR, dataHoraBR, valorCampo } from '../lib/formatar'
+import { acharItem, iniciais, ondeFica, perfis, primeiroNome } from '../data/mock'
+import { RS, camposFaltando, rotuloRS, termos, valoresIniciais } from '../data/registros'
 
 const OBS = { k: 'obs', tipo: 'textarea', rotulo: 'Observações', placeholder: 'Opcional' }
 const ANEXOS = { k: 'anexos', tipo: 'files', rotulo: 'Anexos' }
@@ -33,7 +45,7 @@ export default function RegistroDetalhe({ codigo }) {
 
   return (
     <div className="screen detalhe">
-      <TopBar title={reg.codigo} />
+      <TopBar title={reg.codigo} right={<DocumentoBotoes reg={reg} compacto />} />
 
       <div className="detalhe-inner">
         <header className="detalhe-head">
@@ -76,7 +88,8 @@ export default function RegistroDetalhe({ codigo }) {
             {fim && (
               <motion.section key="fim" layout className="panel fim-banner" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={MOLA}>
                 <strong>Registro finalizado</strong>
-                <span>Todas as etapas foram concluídas e assinadas.</span>
+                <span>Todas as etapas foram concluídas e {termos(reg.rs).feito}s.</span>
+                <DocumentoBotoes reg={reg} />
               </motion.section>
             )}
           </AnimatePresence>
@@ -111,28 +124,54 @@ export default function RegistroDetalhe({ codigo }) {
                 .filter((e) => reg.etapas[e.id])
                 .reverse()
                 .map((e) => (
-                  <motion.li
-                    key={e.id}
-                    layout
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    transition={MOLA}
-                  >
-                    <Historico nome={e.nome} campos={e.campos} dados={reg.etapas[e.id]} />
+                  <motion.li key={e.id} layout initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} transition={MOLA}>
+                    <Historico nome={e.nome} campos={e.campos} dados={reg.etapas[e.id]} assinantes={e.assinatura ? reg.assinantes : null} termo={termos(reg.rs)} />
                   </motion.li>
                 ))}
             </AnimatePresence>
             <motion.li layout>
-              <Historico
-                nome="Relato"
-                campos={def.relato}
-                dados={{ ...reg.relato, por: reg.autor, em: reg.criadoEm }}
-                extra={`${reg.edificio}`}
-              />
+              <Historico nome="Relato" campos={def.relato} dados={{ ...reg.relato, por: reg.autor, em: reg.criadoEm }} extra={reg.edificio} />
             </motion.li>
           </ol>
         </LayoutGroup>
       </div>
+    </div>
+  )
+}
+
+/* ---------- Exportar PDF e imprimir ---------- */
+
+function DocumentoBotoes({ reg, compacto = false }) {
+  const toast = useToast()
+  const [ocupado, setOcupado] = useState('')
+
+  async function rodar(qual, f) {
+    setOcupado(qual)
+    try {
+      await f(reg)
+    } catch {
+      toast('Não foi possível gerar o documento. Tente de novo.', 'erro')
+    } finally {
+      setOcupado('')
+    }
+  }
+
+  if (compacto) {
+    return (
+      <button type="button" className="icon-btn" aria-label="Exportar PDF" onClick={() => rodar('pdf', exportarPDF)} disabled={!!ocupado}>
+        {ocupado ? <span className="spinner" /> : <FileDown size={22} />}
+      </button>
+    )
+  }
+
+  return (
+    <div className="doc-btns">
+      <motion.button type="button" className="btn btn-ghost" whileTap={{ scale: 0.97 }} onClick={() => rodar('pdf', exportarPDF)} disabled={!!ocupado}>
+        {ocupado === 'pdf' ? <span className="spinner" /> : <FileDown size={20} />} Exportar PDF
+      </motion.button>
+      <motion.button type="button" className="btn btn-ghost" whileTap={{ scale: 0.97 }} onClick={() => rodar('print', imprimir)} disabled={!!ocupado}>
+        {ocupado === 'print' ? <span className="spinner" /> : <Printer size={20} />} Imprimir
+      </motion.button>
     </div>
   )
 }
@@ -189,142 +228,189 @@ function EtapaForm({ reg, etapa }) {
   )
 }
 
-/* ---------- Assinatura: presencial ou pedida a outra pessoa ---------- */
+/* ---------- Assinatura: vários assinantes, no app ou no papel ---------- */
+
+function statusAssinante(a, T) {
+  if (a.assinado) return { texto: `${T.passado[0].toUpperCase() + T.passado.slice(1)} em ${dataBR(a.assinado.em)}`, classe: 'sig-ok' }
+  if (a.pedidoEm) return { texto: 'Aguardando', classe: 'sig-wait' }
+  return { texto: 'Pedido não enviado', classe: 'sig-none' }
+}
 
 function EtapaAssinatura({ reg, etapa }) {
   const toast = useToast()
-  const [modo, setModo] = useState('presencial')
-  const [nome, setNome] = useState(usuario.nome)
+  const eu = usePerfil()
+  const T = termos(reg.rs)
+  const [assinando, setAssinando] = useState(null) // nome de quem está assinando na tela
   const [imagem, setImagem] = useState('')
-  const [extras, setExtras] = useState({})
-  const [quem, setQuem] = useState(empresa.brigada[0].nome)
-  const [erro, setErro] = useState('')
+  const [papel, setPapel] = useState(false)
+  const [docs, setDocs] = useState([])
   const [scope, animate] = useAnimate()
 
-  function balancar(msg) {
-    setErro(msg)
+  const escolhidos = reg.assinantes
+  const assinaram = escolhidos.filter((a) => a.assinado).length
+  const semPedido = escolhidos.filter((a) => !a.pedidoEm && !a.assinado).length
+
+  function balancar() {
     animate(scope.current, { x: [0, -10, 8, -5, 3, 0] }, { duration: 0.35 })
   }
 
-  function assinar() {
-    if (!nome.trim()) return balancar('Informe quem está assinando.')
-    if (!imagem) return balancar('Falta a assinatura.')
-    concluirEtapa(reg.codigo, {
-      valores: {},
-      obs: extras.obs || '',
-      anexos: extras.anexos || [],
-      assinatura: { modo: 'presencial', nome: nome.trim(), imagem },
-    })
-    navigator.vibrate?.([30, 60, 30])
-    toast('Registro assinado e finalizado.')
+  function confirmar(nome) {
+    if (!imagem) {
+      toast(`Falta a ${T.nome.toLowerCase()}.`, 'erro')
+      return balancar()
+    }
+    const ultima = escolhidos.filter((a) => !a.assinado).length === 1
+    assinarComo(reg.codigo, nome, imagem)
+    setAssinando(null)
+    setImagem('')
+    navigator.vibrate?.(ultima ? [30, 60, 30] : 30)
+    toast(ultima ? `Todos ${T.passadoPl}. Registro finalizado.` : `${primeiroNome(nome)} ${T.passado}.`)
   }
 
   function pedir() {
-    pedirAssinatura(reg.codigo, quem)
-    toast(`Pedido de assinatura enviado para ${quem}.`)
+    const n = enviarPedidos(reg.codigo)
+    toast(n === 1 ? `Pedido de ${T.nome.toLowerCase()} enviado.` : `${n} pedidos de ${T.nome.toLowerCase()} enviados.`)
+  }
+
+  function finalizarPapel() {
+    if (docs.length === 0) {
+      toast(`Anexe o documento ${T.feito}.`, 'erro')
+      return balancar()
+    }
+    finalizarComPapel(reg.codigo, docs)
+    toast(`Registro finalizado com o documento ${T.feito}.`)
   }
 
   return (
     <div className="etapa" ref={scope}>
-      <p className="etapa-label">Agora: assinatura</p>
+      <p className="etapa-label">Agora: {T.nome.toLowerCase()}</p>
       <h3 className="display etapa-title">{etapa.pergunta}</h3>
+      <p className="quiz-sub">Marque todas as pessoas que precisam {T.verbo}.</p>
 
-      <AnimatePresence initial={false}>
-        {reg.pedidoAssinatura && (
-          <motion.p
-            className="aguardando"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-          >
-            <Clock size={16} /> Aguardando {reg.pedidoAssinatura.nome} desde {dataHoraBR(reg.pedidoAssinatura.em)}
-          </motion.p>
-        )}
-      </AnimatePresence>
+      {escolhidos.length > 0 && (
+        <div className="sig-progress" aria-label={`${assinaram} de ${escolhidos.length} ${T.passadoPl}`}>
+          <span>
+            {assinaram} de {escolhidos.length} {T.passadoPl}
+          </span>
+          <span className="sig-bar">
+            <motion.span initial={false} animate={{ scaleX: assinaram / escolhidos.length }} transition={MOLA} />
+          </span>
+        </div>
+      )}
 
-      <div className="segmented segmented-inline" role="tablist">
-        {[
-          ['presencial', 'Presencialmente', PenLine],
-          ['pedir', 'Pedir assinatura', Send],
-        ].map(([id, rotulo, Icone]) => (
-          <button key={id} type="button" role="tab" aria-selected={modo === id} className="seg-btn" onClick={() => setModo(id)}>
-            {modo === id && <motion.span layoutId="sig-pill" className="seg-pill" transition={{ type: 'spring', stiffness: 450, damping: 36 }} />}
-            <span className="seg-label seg-label-icon">
-              <Icone size={16} /> {rotulo}
-            </span>
-          </button>
-        ))}
-      </div>
-
-      <AnimatePresence mode="wait" initial={false}>
-        {modo === 'presencial' ? (
-          <motion.div
-            key="presencial"
-            className="rs-fields"
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.2 }}
-          >
-            <p className="quiz-sub">Passe o aparelho para quem vai assinar.</p>
-            <div className="field">
-              <label htmlFor={`${reg.codigo}-nome`}>Nome de quem assina</label>
-              <input id={`${reg.codigo}-nome`} className="input" value={nome} onChange={(e) => setNome(e.target.value)} />
-            </div>
-            <div className="field">
-              <label htmlFor={`${reg.codigo}-sig`}>Assinatura</label>
-              <SignaturePad id={`${reg.codigo}-sig`} value={imagem} onChange={setImagem} />
-            </div>
-            <FormField idBase={reg.codigo} campo={OBS} value={extras.obs} onChange={(v) => setExtras((s) => ({ ...s, obs: v }))} />
-            <FormField idBase={reg.codigo} campo={ANEXOS} value={extras.anexos} onChange={(v) => setExtras((s) => ({ ...s, anexos: v }))} />
-            <p className="form-error" role="alert">
-              {erro}
-            </p>
-            <motion.button type="button" className="btn btn-yellow" whileTap={{ scale: 0.97 }} onClick={assinar}>
-              {etapa.acao}
-            </motion.button>
-          </motion.div>
-        ) : (
-          <motion.div
-            key="pedir"
-            className="rs-fields"
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 20 }}
-            transition={{ duration: 0.2 }}
-          >
-            <p className="quiz-sub">A pessoa recebe o pedido e assina pelo próprio aparelho.</p>
-            <ul className="people people-pick" role="radiogroup" aria-label="Quem deve assinar">
-              {empresa.brigada.map((p) => (
-                <li key={p.nome}>
-                  <button type="button" role="radio" aria-checked={quem === p.nome} className={quem === p.nome ? 'pick pick-on' : 'pick'} onClick={() => setQuem(p.nome)}>
-                    <span className="avatar" aria-hidden>
-                      {p.nome
-                        .split(' ')
-                        .map((s) => s[0])
-                        .join('')}
-                    </span>
-                    <span className="pick-text">
-                      <strong>{p.nome}</strong>
-                      <span>{p.papel}</span>
-                    </span>
+      <ul className="signers">
+        {perfis.map((p) => {
+          const a = escolhidos.find((x) => x.nome === p.nome)
+          const st = a && statusAssinante(a, T)
+          const aberto = assinando === p.nome
+          return (
+            <motion.li key={p.nome} layout="position" className={a ? 'signer signer-on' : 'signer'}>
+              <div className="signer-row">
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={!!a}
+                  disabled={!!a?.assinado}
+                  className="signer-check"
+                  onClick={() => {
+                    if (aberto) setAssinando(null)
+                    alternarAssinante(reg.codigo, p)
+                  }}
+                >
+                  <motion.span className="pick-box" animate={{ scale: a ? [1, 1.25, 1] : 1 }} transition={{ duration: 0.25 }}>
+                    {a && <Check size={16} strokeWidth={3} />}
+                  </motion.span>
+                  <span className="avatar" aria-hidden>
+                    {iniciais(p.nome)}
+                  </span>
+                  <span className="pick-text">
+                    <strong>
+                      {p.nome}
+                      {p.nome === eu.nome && <span className="you-tag">você</span>}
+                    </strong>
+                    <span className={st ? `sig-status ${st.classe}` : ''}>{st ? st.texto : p.papel}</span>
+                  </span>
+                </button>
+                {a && !a.assinado && !aberto && (
+                  <button type="button" className="chip signer-sign" onClick={() => { setAssinando(p.nome); setImagem('') }}>
+                    <PenLine size={15} /> {T.Verbo}
                   </button>
-                </li>
-              ))}
-            </ul>
-            <motion.button type="button" className="btn btn-primary" whileTap={{ scale: 0.97 }} onClick={pedir}>
-              <Send size={18} /> Enviar pedido para {quem.split(' ')[0]}
-            </motion.button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                )}
+              </div>
+
+              <AnimatePresence initial={false}>
+                {aberto && (
+                  <motion.div
+                    className="signer-pad"
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={MOLA}
+                  >
+                    <p className="quiz-sub">
+                      {p.nome === eu.nome ? `${T.imperativo} abaixo.` : `Passe o aparelho para ${primeiroNome(p.nome)} ${T.verbo} presencialmente.`}
+                    </p>
+                    <SignaturePad id={`${reg.codigo}-sig-${iniciais(p.nome)}`} value={imagem} onChange={setImagem} dica={`${T.imperativo} aqui com o dedo`} />
+                    <div className="signer-pad-btns">
+                      <button type="button" className="btn btn-ghost" onClick={() => setAssinando(null)}>
+                        Cancelar
+                      </button>
+                      <motion.button type="button" className="btn btn-yellow" whileTap={{ scale: 0.97 }} onClick={() => confirmar(p.nome)}>
+                        Confirmar
+                      </motion.button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.li>
+          )
+        })}
+      </ul>
+
+      <motion.button type="button" className="btn btn-primary" whileTap={{ scale: 0.97 }} disabled={semPedido === 0} onClick={pedir}>
+        <Send size={18} />
+        {escolhidos.length === 0
+          ? `Marque quem deve ${T.verbo}`
+          : semPedido === 0
+            ? 'Pedidos enviados'
+            : `Pedir ${T.nome.toLowerCase()} a ${semPedido} ${semPedido === 1 ? 'pessoa' : 'pessoas'}`}
+      </motion.button>
+
+      <div className="paper">
+        <button type="button" className="paper-toggle" aria-expanded={papel} onClick={() => setPapel((v) => !v)}>
+          <Printer size={18} />
+          <span>
+            <strong>{T.Verbo} à mão no papel</strong>
+            <span>Imprima ou exporte o documento com espaço para cada pessoa marcada.</span>
+          </span>
+        </button>
+        <AnimatePresence initial={false}>
+          {papel && (
+            <motion.div className="paper-body" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={MOLA}>
+              <div className="paper-inner">
+                {escolhidos.length === 0 && <p className="quiz-sub">Marque as pessoas acima para o documento sair com os nomes delas.</p>}
+                <DocumentoBotoes reg={reg} />
+                <FormField
+                  idBase={`${reg.codigo}-papel`}
+                  campo={{ k: 'docs', tipo: 'files', rotulo: `Documento ${T.feito} (foto ou PDF)` }}
+                  value={docs}
+                  onChange={setDocs}
+                />
+                <motion.button type="button" className="btn btn-yellow" whileTap={{ scale: 0.97 }} onClick={finalizarPapel}>
+                  Finalizar com documento {T.feito}
+                </motion.button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   )
 }
 
 /* ---------- Cartão do histórico ---------- */
 
-function Historico({ nome, campos = [], dados, extra }) {
+function Historico({ nome, campos = [], dados, extra, assinantes, termo }) {
   const linhas = campos.map((c) => [c.rotulo, valorCampo(c, dados.valores?.[c.k])]).filter(([, v]) => v)
   return (
     <article className="hist-card">
@@ -342,11 +428,17 @@ function Historico({ nome, campos = [], dados, extra }) {
           ))}
         </dl>
       )}
-      {dados.assinatura && (
-        <div className="hist-sig">
-          {dados.assinatura.imagem ? <img src={dados.assinatura.imagem} alt={`Assinatura de ${dados.assinatura.nome}`} /> : null}
-          <span>Assinado presencialmente por {dados.assinatura.nome}</span>
-        </div>
+      {assinantes && (
+        <ul className="hist-sigs">
+          {assinantes.map((a) => (
+            <li key={a.nome}>
+              {a.assinado?.imagem && <img src={a.assinado.imagem} alt={`${termo.nome} de ${a.nome}`} />}
+              <span>
+                <strong>{a.nome}</strong>, {termo.passado} {a.assinado?.modo === 'papel' ? 'no papel' : 'no app'}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
       {dados.obs && <p className="hist-obs">{dados.obs}</p>}
       {dados.anexos?.length > 0 && (

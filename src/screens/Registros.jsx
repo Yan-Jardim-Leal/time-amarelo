@@ -6,7 +6,7 @@ import Fluxo from '../components/Fluxo'
 import { useNav } from '../lib/navigation'
 import { etapaAtual, etapasDe, finalizado, resumoItens, useRegistros } from '../lib/registros-store'
 import { haQuanto } from '../lib/formatar'
-import { RS, rotuloRS } from '../data/registros'
+import { RS, rotuloRS, termos } from '../data/registros'
 
 export default function Registros({ aba: abaInicial = 'pendentes' }) {
   const nav = useNav()
@@ -17,7 +17,7 @@ export default function Registros({ aba: abaInicial = 'pendentes' }) {
   const pendentes = todos.filter((r) => !finalizado(r))
   const finalizados = todos.filter(finalizado)
 
-  // Etiquetas na ordem do fluxo: intervenção, custos, assinatura e as próprias de cada RS
+  // Etiquetas na ordem do fluxo: intervenção, custos, rubrica e as próprias de cada RS
   const etiquetas = []
   for (const r of pendentes) {
     const nome = etapaAtual(r).nome
@@ -108,8 +108,8 @@ export default function Registros({ aba: abaInicial = 'pendentes' }) {
                   <span className="reg-desc">{resumoItens(r)}</span>
                   <Fluxo etapas={etapasDe(r)} atual={r.atual} compacto />
                   <span className="reg-meta">
-                    {etapa?.assinatura && r.pedidoAssinatura
-                      ? `Aguardando ${r.pedidoAssinatura.nome}`
+                    {etapa?.assinatura && r.assinantes.some((a) => !a.assinado)
+                      ? `Faltam ${r.assinantes.filter((a) => !a.assinado).length} de ${r.assinantes.length} ${termos(r.rs).plural}`
                       : `Aberto ${haQuanto(r.criadoEm)} por ${r.autor}`}
                     <ChevronRight size={16} />
                   </span>

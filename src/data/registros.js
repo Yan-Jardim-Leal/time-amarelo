@@ -2,7 +2,7 @@
 //
 // Cada registro começa com um RELATO curto (o mínimo para abrir o registro) e entra em
 // Pendentes. Dali avança por ETAPAS, cada uma com seus campos, observações e anexos,
-// até ser assinado e ir para Finalizados.
+// até ser rubricado (ou assinado, no RS 7) e ir para Finalizados.
 
 export const MOEDA = 'R$'
 
@@ -39,6 +39,14 @@ const ASSINATURA = {
   assinatura: true,
   campos: [],
 }
+// Todos os RS são rubricados, menos o RS 7 (ocorrência), que é assinado.
+// O id continua 'assinatura' para os dados salvos não mudarem.
+const RUBRICA = {
+  ...ASSINATURA,
+  nome: 'Rubrica',
+  pergunta: 'Quem rubrica este registro?',
+  acao: 'Rubricar e finalizar',
+}
 
 /* ---------- Registros ---------- */
 
@@ -72,7 +80,7 @@ export const RS = {
         campos: [pessoa('responsavel', 'Quem realizou', ['Entidade', 'Nome', 'Função']), refRelatorio],
       },
       CUSTOS,
-      ASSINATURA,
+      RUBRICA,
     ],
     principal: 'tipoRelatorio',
   },
@@ -82,7 +90,7 @@ export const RS = {
     alvo: 'instalacoes',
     dica: 'Descreva a anomalia e o impacto (opcional).',
     relato: [],
-    etapas: [INTERVENCAO, CUSTOS, ASSINATURA],
+    etapas: [INTERVENCAO, CUSTOS, RUBRICA],
   },
   RS3: {
     titulo: 'Anomalia em equipamento',
@@ -90,7 +98,7 @@ export const RS = {
     alvo: 'equipamentos',
     dica: 'Descreva a anomalia e o impacto (opcional).',
     relato: [],
-    etapas: [INTERVENCAO, CUSTOS, ASSINATURA],
+    etapas: [INTERVENCAO, CUSTOS, RUBRICA],
   },
   RS4: {
     titulo: 'Manutenção nas instalações',
@@ -98,7 +106,7 @@ export const RS = {
     alvo: 'instalacoes',
     dica: 'Tipo e motivo da manutenção (opcional).',
     relato: [],
-    etapas: [INTERVENCAO, CUSTOS, ASSINATURA],
+    etapas: [INTERVENCAO, CUSTOS, RUBRICA],
   },
   RS5: {
     titulo: 'Manutenção em equipamento',
@@ -106,7 +114,7 @@ export const RS = {
     alvo: 'equipamentos',
     dica: 'Tipo e motivo da manutenção (opcional).',
     relato: [],
-    etapas: [INTERVENCAO, CUSTOS, ASSINATURA],
+    etapas: [INTERVENCAO, CUSTOS, RUBRICA],
   },
   RS6: {
     titulo: 'Modificações, alterações e trabalhos perigosos',
@@ -126,7 +134,7 @@ export const RS = {
       { ...INTERVENCAO, campos: [pessoa('intervencao', 'Intervenção', ['Entidade', 'Nome', 'Função'])] },
       { id: 'conclusao', nome: 'Conclusão', pergunta: 'Quando terminou?', acao: 'Concluir trabalho', campos: [fim] },
       CUSTOS,
-      ASSINATURA,
+      RUBRICA,
     ],
     principal: 'tipoTrabalho',
   },
@@ -167,7 +175,7 @@ export const RS = {
         campos: [fim, refRelatorio],
         dicaAnexos: 'Anexe a cópia do relatório de intervenção.',
       },
-      ASSINATURA,
+      RUBRICA,
     ],
     principal: 'tipoIntervencao',
   },
@@ -195,7 +203,7 @@ export const RS = {
         campos: [{ k: 'formandos', tipo: 'number', rotulo: 'Número de formandos', obrigatorio: true }],
       },
       CUSTOS,
-      ASSINATURA,
+      RUBRICA,
     ],
     principal: 'tipoAcao',
   },
@@ -219,7 +227,7 @@ export const RS = {
         ],
       },
       CUSTOS,
-      ASSINATURA,
+      RUBRICA,
     ],
     principal: 'exercicio',
   },
@@ -283,6 +291,13 @@ export function hoje() {
 export function agora() {
   const d = new Date()
   return `${hoje()}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+/** Palavras da etapa final: rubrica em todos os RS, assinatura no RS 7. */
+export function termos(rs) {
+  return rs === 'RS7'
+    ? { nome: 'Assinatura', plural: 'assinaturas', verbo: 'assinar', Verbo: 'Assinar', passado: 'assinou', passadoPl: 'assinaram', feito: 'assinado', Feito: 'Assinado', imperativo: 'Assine' }
+    : { nome: 'Rubrica', plural: 'rubricas', verbo: 'rubricar', Verbo: 'Rubricar', passado: 'rubricou', passadoPl: 'rubricaram', feito: 'rubricado', Feito: 'Rubricado', imperativo: 'Rubrique' }
 }
 
 export function rotuloRS(rs) {

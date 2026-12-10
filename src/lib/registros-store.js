@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { RS } from '../data/registros'
-import { acharItem, empresa, usuario } from '../data/mock'
+import { acharItem, empresa, perfis } from '../data/mock'
+import { perfilAtivo } from './perfil'
 
 /*
  * Registros com fluxo de etapas, guardados no navegador.
@@ -11,11 +12,14 @@ import { acharItem, empresa, usuario } from '../data/mock'
  *   relato: { valores, obs, anexos },
  *   etapas: { intervencao: { valores, obs, anexos, por, em, assinatura? }, ... },
  *   atual: 0,                                // índice da etapa pendente; = nº de etapas quando finalizado
- *   pedidoAssinatura: { nome, em } | null,
+ *   assinantes: [{ nome, papel, pedidoEm, assinado: { modo, imagem, em } | null }],
  * }
+ *
+ * A etapa de assinatura termina quando todos os assinantes escolhidos assinam no app,
+ * ou quando um documento assinado à mão no papel é anexado.
  */
 
-const KEY = 'sa:registros-v2'
+const KEY = 'sa:registros-v3'
 const ouvintes = new Set()
 
 const DIA = 24 * 60 * 60 * 1000
@@ -23,8 +27,10 @@ const atras = (dias) => new Date(Date.now() - dias * DIA).toISOString()
 
 // Exemplos para as listas não começarem vazias
 function exemplos() {
-  const base = { autor: usuario.nome, edificio: empresa.nome, pedidoAssinatura: null }
-  const etapa = (valores, dias, obs = '') => ({ valores, obs, anexos: [], por: usuario.nome, em: atras(dias) })
+  const eu = perfis[0].nome
+  const base = { autor: eu, edificio: empresa.nome, assinantes: [] }
+  const etapa = (valores, dias, obs = '') => ({ valores, obs, anexos: [], por: eu, em: atras(dias) })
+  const assinante = (i, pedidoDias, assinado = null) => ({ ...perfis[i], pedidoEm: atras(pedidoDias), assinado })
   return [
     {
       ...base,
@@ -60,7 +66,7 @@ function exemplos() {
         custos: etapa({ custo: '180' }, 4),
       },
       atual: 2,
-      pedidoAssinatura: { nome: 'Carla Menezes', em: atras(3) },
+      assinantes: [assinante(1, 3), assinante(0, 3)],
     },
     {
       ...base,
@@ -72,9 +78,10 @@ function exemplos() {
       etapas: {
         participantes: etapa({ entidades: 'Brigada interna, Corpo de Bombeiros', participantes: '86' }, 19),
         custos: etapa({ custo: '0' }, 19),
-        assinatura: { ...etapa({}, 18), assinatura: { modo: 'presencial', nome: 'Carla Menezes', imagem: '' } },
+        assinatura: { ...etapa({}, 18), modo: 'digital' },
       },
       atual: 3,
+      assinantes: [assinante(1, 19, { modo: 'presencial', imagem: '', em: atras(18) })],
     },
   ]
 }
@@ -153,13 +160,13 @@ export function criarRegistro({ rs, itens = [], relato }) {
     codigo: novoCodigo(rs),
     rs,
     criadoEm: new Date().toISOString(),
-    autor: usuario.nome,
+    autor: perfilAtivo().nome,
     edificio: empresa.nome,
     itens,
     relato,
     etapas: {},
     atual: 0,
-    pedidoAssinatura: null,
+    assinantes: [],
   }
   publicar([reg, ...registros])
   return reg
@@ -172,15 +179,90 @@ export function concluirEtapa(codigo, dados) {
       const etapa = etapaAtual(r)
       return {
         ...r,
-        etapas: { ...r.etapas, [etapa.id]: { ...dados, por: usuario.nome, em: new Date().toISOString() } },
+        etapas: { ...r.etapas, [etapa.id]: { ...dados, por: perfilAtivo().nome, em: new Date().toISOString() } },
         atual: r.atual + 1,
       }
     }),
   )
 }
 
-export function pedirAssinatura(codigo, nome) {
-  publicar(
-    registros.map((r) => (r.codigo === codigo ? { ...r, pedidoAssinatura: { nome, em: new Date().toISOString() } } : r)),
+/* ---------- Assinaturas ---------- */
+
+function alterar(codigo, f) {
+  publicar(registros.map((r) => (r.codigo === codigo ? f(r) : r)))
+}
+
+const agoraISO = () => new Date().toISOString()
+
+/** Fecha a etapa de assinatura e finaliza o registro. */
+function fecharAssinatura(r, dados) {
+  return {
+    ...r,
+    etapas: { ...r.etapas, assinatura: { valores: {}, obs: '', anexos: [], ...dados, por: perfilAtivo().nome, em: agoraISO() } },
+    atual: r.atual + 1,
+  }
+}
+
+export function assinaturaPronta(reg) {
+  return reg.assinantes.length > 0 && reg.assinantes.every((a) => a.assinado)
+}
+
+export function alternarAssinante(codigo, perfil) {
+  alterar(codigo, (r) => {
+    const ja = r.assinantes.find((a) => a.nome === perfil.nome)
+    if (ja?.assinado) return r
+    return {
+      ...r,
+      assinantes: ja
+        ? r.assinantes.filter((a) => a.nome !== perfil.nome)
+        : [...r.assinantes, { nome: perfil.nome, papel: perfil.papel, pedidoEm: null, assinado: null }],
+    }
+  })
+}
+
+/** Envia o pedido a todos os assinantes escolhidos que ainda não receberam. Devolve quantos. */
+export function enviarPedidos(codigo) {
+  const reg = registros.find((r) => r.codigo === codigo)
+  const novos = reg.assinantes.filter((a) => !a.pedidoEm && !a.assinado).length
+  alterar(codigo, (r) => ({
+    ...r,
+    assinantes: r.assinantes.map((a) => (a.pedidoEm || a.assinado ? a : { ...a, pedidoEm: agoraISO() })),
+  }))
+  return novos
+}
+
+/** Registra a assinatura de uma pessoa. Se for a última, o registro é finalizado. */
+export function assinarComo(codigo, nome, imagem, modo = 'presencial') {
+  alterar(codigo, (r) => {
+    const atualizado = {
+      ...r,
+      assinantes: r.assinantes.map((a) => (a.nome === nome ? { ...a, assinado: { modo, imagem, em: agoraISO() } } : a)),
+    }
+    return assinaturaPronta(atualizado) ? fecharAssinatura(atualizado, { modo: 'digital' }) : atualizado
+  })
+}
+
+/** Finaliza com o documento impresso, assinado à mão e digitalizado. */
+export function finalizarComPapel(codigo, anexos) {
+  alterar(codigo, (r) =>
+    fecharAssinatura(
+      {
+        ...r,
+        assinantes: r.assinantes.map((a) => (a.assinado ? a : { ...a, assinado: { modo: 'papel', imagem: '', em: agoraISO() } })),
+      },
+      { modo: 'papel', anexos },
+    ),
   )
+}
+
+/** Registros esperando a assinatura de uma pessoa (pedido enviado e ainda não assinado). */
+export function paraAssinar(lista, nome) {
+  return lista.filter(
+    (r) => !finalizado(r) && etapaAtual(r).assinatura && r.assinantes.some((a) => a.nome === nome && a.pedidoEm && !a.assinado),
+  )
+}
+
+/** Registros que a pessoa já assinou. */
+export function assinadosPor(lista, nome) {
+  return lista.filter((r) => r.assinantes.some((a) => a.nome === nome && a.assinado))
 }

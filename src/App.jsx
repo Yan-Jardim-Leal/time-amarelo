@@ -10,6 +10,7 @@ import Company from './screens/Company'
 import Registro from './screens/Registro'
 import Registros from './screens/Registros'
 import RegistroDetalhe from './screens/RegistroDetalhe'
+import Perfil from './screens/Perfil'
 import { Navigator } from './lib/navigation'
 import { AppContext } from './lib/app-context'
 import { ToastProvider } from './components/Toast'
@@ -24,6 +25,7 @@ const SCREENS = {
   registro: Registro,
   registros: Registros,
   registroDetalhe: RegistroDetalhe,
+  perfil: Perfil,
 }
 
 // splash -> login -> tutorial (só no primeiro acesso) -> app

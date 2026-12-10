@@ -2,15 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'motion/react'
 import { Eraser } from 'lucide-react'
 
-// Área para rubricar com o dedo. O valor é a imagem da rúbrica (data URL) ou ''.
-export default function SignaturePad({ id, value, onChange }) {
+// Área para rubricar com o dedo. O valor é a imagem da rubrica (data URL) ou ''.
+export default function SignaturePad({ id, value, onChange, dica = 'Rubrique aqui com o dedo' }) {
   const canvasRef = useRef(null)
   const desenhando = useRef(false)
   const ultimo = useRef(null)
   const [vazio, setVazio] = useState(!value)
   const inicial = useRef(value)
 
-  // Ajusta o canvas à densidade da tela e redesenha a rúbrica existente
+  // Ajusta o canvas à densidade da tela e redesenha a rubrica existente
   useEffect(() => {
     const canvas = canvasRef.current
     const dpr = window.devicePixelRatio || 1
@@ -80,9 +80,9 @@ export default function SignaturePad({ id, value, onChange }) {
         onPointerMove={move}
         onPointerUp={up}
         onPointerCancel={up}
-        aria-label="Área para rubricar com o dedo"
+        aria-label={dica}
       />
-      {vazio && <span className="sig-hint">Rubrique aqui com o dedo</span>}
+      {vazio && <span className="sig-hint">{dica}</span>}
       <span className="sig-line" aria-hidden />
       {!vazio && (
         <motion.button
