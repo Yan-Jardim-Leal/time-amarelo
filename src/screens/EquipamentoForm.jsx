@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useAnimate } from 'motion/react'
-import { MapPin, Trash2 } from 'lucide-react'
+import { Download, MapPin, Printer, QrCode, Trash2 } from 'lucide-react'
 import TopBar from '../components/TopBar'
 import { useToast } from '../components/Toast'
 import { AlertasEditor, PerfisChips, rotuloDias } from '../components/AlertasEditor'
@@ -15,6 +15,7 @@ import {
   useElementos,
 } from '../lib/elementos-store'
 import { hoje } from '../data/registros'
+import { baixarEtiquetas, imprimirEtiquetas, qrDataURL, conteudoQR } from '../lib/qr'
 
 const PERIODOS = [1, 3, 6, 12, 24, 60]
 
@@ -78,7 +79,7 @@ export default function EquipamentoForm({ id, categoria = 'equipamento' }) {
     }
     // Mudou de andar: a posição antiga na planta não vale mais
     const planta = existente && existente.andar !== v.andar ? null : v.planta
-    salvarElemento({ ...v, id: codigo, tipo: v.tipo.trim(), local: v.local.trim(), andar: v.andar.trim(), planta }, existente?.id)
+    salvarElemento({ ...v, id: codigo, tipo: v.tipo.trim(), local: v.local.trim(), andar: v.andar.trim(), planta }, existente?.id, { registrar: true })
     toast(existente ? `${codigo} atualizado.` : `${codigo} cadastrado.`)
     nav.pop()
   }
@@ -140,6 +141,8 @@ export default function EquipamentoForm({ id, categoria = 'equipamento' }) {
           {campo('tipo', 'Tipo', { obrigatorio: true, lista: tipos, placeholder: ehEquip ? 'Ex.: Extintor' : 'Ex.: Hidráulica' })}
           {campo('detalhe', 'Descrição', { placeholder: ehEquip ? 'Ex.: Pó químico ABC, 6 kg' : 'Ex.: Sprinklers do galpão 3' })}
         </section>
+
+        {existente && <EtiquetaQR el={existente} />}
 
         <section className="panel">
           <h3 className="section-title">Onde fica</h3>
@@ -214,5 +217,51 @@ export default function EquipamentoForm({ id, categoria = 'equipamento' }) {
         )}
       </div>
     </div>
+  )
+}
+
+/* ---------- QR code do equipamento ---------- */
+
+function EtiquetaQR({ el }) {
+  const toast = useToast()
+  const [img, setImg] = useState(null)
+  const [ocupado, setOcupado] = useState('')
+
+  useEffect(() => {
+    let vivo = true
+    qrDataURL(conteudoQR(el.id), 320).then((u) => vivo && setImg(u))
+    return () => {
+      vivo = false
+    }
+  }, [el.id])
+
+  async function rodar(acao) {
+    setOcupado(acao)
+    try {
+      if (acao === 'imprimir') await imprimirEtiquetas([el], 'grande')
+      else await baixarEtiquetas([el], 'grande', `qr-${el.id}.pdf`)
+    } catch {
+      toast('Não foi possível gerar a etiqueta.', 'erro')
+    } finally {
+      setOcupado('')
+    }
+  }
+
+  return (
+    <section className="panel qr-panel">
+      <div className="qr-img">{img ? <img src={img} alt={`QR code de ${el.id}`} /> : <QrCode size={40} />}</div>
+      <div className="qr-info">
+        <h3 className="section-title">QR code</h3>
+        <p className="panel-muted">Cole no equipamento. Ao ler, o app abre a ficha com o histórico.</p>
+        <div className="qr-btns">
+          <button type="button" className="chip" onClick={() => rodar('imprimir')} disabled={!!ocupado}>
+            {ocupado === 'imprimir' ? <span className="spinner spinner-sm" /> : <Printer size={15} />} Imprimir
+          </button>
+          <button type="button" className="chip" onClick={() => rodar('baixar')} disabled={!!ocupado}>
+            {ocupado === 'baixar' ? <span className="spinner spinner-sm" /> : <Download size={15} />} Baixar
+          </button>
+        </div>
+      </div>
+    </section>
   )
 }

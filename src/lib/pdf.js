@@ -231,7 +231,11 @@ export async function imprimir(reg) {
   const doc = await montar(reg)
   registrarEvento(reg.codigo, 'documento', 'Documento enviado para impressão.')
   doc.autoPrint()
-  const url = doc.output('bloburl')
+  imprimirURL(doc.output('bloburl'))
+}
+
+/** Abre o diálogo de impressão de um PDF (URL de blob). */
+export function imprimirURL(url) {
   // Celulares não imprimem PDF dentro de iframe: abre numa aba e o sistema oferece imprimir
   if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
     window.open(url, '_blank')

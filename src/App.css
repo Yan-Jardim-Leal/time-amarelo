@@ -3928,3 +3928,114 @@ button.protocolo {
   font-size: var(--t-sm);
   background: var(--papel);
 }
+
+/* ================= Ficha do equipamento e leitor ================= */
+
+.ficha-acoes-top {
+  display: grid;
+  gap: 8px;
+}
+
+.rs-badge-mini {
+  min-width: 36px;
+  height: 20px;
+  padding: 0 5px;
+  font-size: 0.625rem;
+  border-radius: 5px;
+  vertical-align: 1px;
+}
+
+.eq-hist .mov-ico {
+  box-shadow: 0 0 0 3px var(--papel);
+}
+
+.eq-hist-reg {
+  text-align: left;
+  padding-top: 5px;
+}
+
+.eq-hist-inspecao .mov-ico {
+  background: var(--rota-claro);
+  color: var(--rota);
+}
+
+.eq-hist-manutencao .mov-ico {
+  background: var(--atencao-claro);
+  color: #7a5800;
+}
+
+.eq-hist-registro .mov-ico {
+  background: var(--grafite);
+  color: var(--sinal);
+}
+
+.scanner-hint {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+}
+
+.scanner-hint svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--sinal);
+}
+
+.scanner-demo {
+  color: rgb(250 250 247 / 0.6);
+  padding: 4px;
+}
+
+/* ================= Etiquetas de QR ================= */
+
+.eq-botoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.eq-botoes .btn {
+  min-height: 48px;
+  padding: 0 10px;
+  font-size: var(--t-sm);
+}
+
+.qr-panel {
+  display: flex !important;
+  gap: 14px;
+  align-items: center;
+}
+
+.qr-img {
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  flex-shrink: 0;
+  border-radius: var(--r-sm);
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--linha);
+}
+
+.qr-img img {
+  width: 96px;
+  height: 96px;
+  image-rendering: pixelated;
+}
+
+.qr-info {
+  display: grid;
+  gap: 6px;
+}
+
+.qr-btns {
+  display: flex;
+  gap: 8px;
+}
+
+.qr-btns .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

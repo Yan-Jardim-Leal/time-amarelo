@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ChevronRight, FileSpreadsheet, FileUp, Map as MapIcon, Plus, Search, Trash2 } from 'lucide-react'
+import { ChevronRight, Download, FileSpreadsheet, FileUp, Map as MapIcon, Plus, Printer, QrCode, Search, Trash2 } from 'lucide-react'
 import TopBar from '../components/TopBar'
+import BottomSheet from '../components/BottomSheet'
+import { baixarEtiquetas, imprimirEtiquetas, TAMANHOS } from '../lib/qr'
 import { useToast } from '../components/Toast'
 import { useNav } from '../lib/navigation'
 import { andaresDe, diasAte, ondeFica, ordenarAndares, statusDe, useElementos } from '../lib/elementos-store'
@@ -22,6 +24,7 @@ export default function Equipamentos() {
   const [aba, setAba] = useState('equipamento')
   const [busca, setBusca] = useState('')
   const [andar, setAndar] = useState('')
+  const [imprimir, setImprimir] = useState(false)
 
   const daAba = todos.filter((e) => e.categoria === aba)
   const andares = andaresDe(daAba)
@@ -71,11 +74,16 @@ export default function Equipamentos() {
 
       <div className="eq-tools">
         <Quantitativo lista={daAba} andares={andares} />
-        {aba === 'equipamento' && (
-          <button type="button" className="btn btn-ghost" onClick={() => nav.push('importarQuantitativo')}>
-            <FileSpreadsheet size={18} /> Importar quantitativo de um PDF
+        <div className="eq-botoes">
+          <button type="button" className="btn btn-ghost" onClick={() => setImprimir(true)}>
+            <QrCode size={18} /> Imprimir QR codes
           </button>
-        )}
+          {aba === 'equipamento' && (
+            <button type="button" className="btn btn-ghost" onClick={() => nav.push('importarQuantitativo')}>
+              <FileSpreadsheet size={18} /> Importar quantitativo
+            </button>
+          )}
+        </div>
         <div className="picker-search">
           <Search size={18} aria-hidden />
           <input className="input" placeholder="Buscar por código, tipo ou local" aria-label="Buscar" value={busca} onChange={(e) => setBusca(e.target.value)} />
@@ -126,6 +134,10 @@ export default function Equipamentos() {
       {lista.length === 0 && <p className="reg-empty">Nada encontrado.</p>}
 
       <Plantas andaresElementos={andaresDe(todos)} />
+
+      <BottomSheet open={imprimir} onClose={() => setImprimir(false)} label="Imprimir QR codes">
+        <ImprimirQR lista={lista} todos={todos} filtrando={lista.length !== todos.length} nomeAba={aba === 'equipamento' ? 'equipamentos' : 'instalações'} />
+      </BottomSheet>
     </div>
   )
 }
@@ -170,6 +182,68 @@ function Quantitativo({ lista, andares }) {
         </tbody>
       </table>
     </details>
+  )
+}
+
+/* ---------- Etiquetas com QR code ---------- */
+
+function ImprimirQR({ lista, todos, nomeAba }) {
+  const toast = useToast()
+  const [escopo, setEscopo] = useState('lista')
+  const [tamanho, setTamanho] = useState('pequena')
+  const [ocupado, setOcupado] = useState('')
+  const itens = escopo === 'lista' ? lista : todos
+  const folhas = Math.ceil(itens.length / (TAMANHOS[tamanho].colunas * TAMANHOS[tamanho].linhas))
+
+  async function rodar(acao) {
+    setOcupado(acao)
+    try {
+      if (acao === 'imprimir') await imprimirEtiquetas(itens, tamanho)
+      else await baixarEtiquetas(itens, tamanho, `qr-codes-${itens.length}.pdf`)
+    } catch {
+      toast('Não foi possível gerar as etiquetas.', 'erro')
+    } finally {
+      setOcupado('')
+    }
+  }
+
+  return (
+    <div className="sheet-list">
+      <h2 className="display sheet-title">Imprimir QR codes</h2>
+      <p className="panel-muted">Cada etiqueta tem o QR, o código, o tipo e o local. Cole no equipamento: ao ler, o app abre a ficha com o histórico.</p>
+
+      <span className="field-label">Quais</span>
+      <div className="chips">
+        <button type="button" className={escopo === 'lista' ? 'chip chip-on' : 'chip'} onClick={() => setEscopo('lista')}>
+          {`Os ${nomeAba} da lista (${lista.length})`}
+        </button>
+        <button type="button" className={escopo === 'todos' ? 'chip chip-on' : 'chip'} onClick={() => setEscopo('todos')}>
+          {`Todos os cadastrados (${todos.length})`}
+        </button>
+      </div>
+
+      <span className="field-label">Tamanho</span>
+      <div className="fmt-grid">
+        {Object.entries(TAMANHOS).map(([id, t]) => (
+          <button key={id} type="button" role="radio" aria-checked={tamanho === id} className={tamanho === id ? 'fmt fmt-on' : 'fmt'} onClick={() => setTamanho(id)}>
+            <strong>{t.nome}</strong>
+            <span>{t.desc}</span>
+          </button>
+        ))}
+      </div>
+      <p className="panel-muted">
+        {itens.length} {itens.length === 1 ? 'etiqueta' : 'etiquetas'} em {folhas} {folhas === 1 ? 'folha' : 'folhas'} A4.
+      </p>
+
+      <div className="doc-btns">
+        <motion.button type="button" className="btn btn-primary" whileTap={{ scale: 0.97 }} disabled={!itens.length || !!ocupado} onClick={() => rodar('imprimir')}>
+          {ocupado === 'imprimir' ? <span className="spinner" /> : <Printer size={18} />} Imprimir
+        </motion.button>
+        <motion.button type="button" className="btn btn-ghost" whileTap={{ scale: 0.97 }} disabled={!itens.length || !!ocupado} onClick={() => rodar('baixar')}>
+          {ocupado === 'baixar' ? <span className="spinner" /> : <Download size={18} />} Baixar PDF
+        </motion.button>
+      </div>
+    </div>
   )
 }
 

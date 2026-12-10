@@ -2,42 +2,19 @@ import { useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ClipboardPen, FileUp, MapPin, Minus, Move, Pencil, Plus, Trash2, X } from 'lucide-react'
 import TopBar from '../components/TopBar'
+import FichaEquipamento from '../components/FichaEquipamento'
+import { corDoTipo } from '../lib/cores'
 import BottomSheet from '../components/BottomSheet'
 import { useToast } from '../components/Toast'
 import { useNav } from '../lib/navigation'
-import { andaresDe, diasAte, ondeFica, ordenarAndares, posicionar, statusDe, useElementos } from '../lib/elementos-store'
+import { andaresDe, ondeFica, ordenarAndares, posicionar, statusDe, useElementos } from '../lib/elementos-store'
 import { usePlanta, usePlantasMeta } from '../lib/plantas'
 import { enviarPlantaEPosicionar } from '../lib/planta-envio'
-import { etapaAtual, finalizado, useRegistros } from '../lib/registros-store'
-import { formatarData } from '../data/mock'
-import { RS, rotuloRS } from '../data/registros'
-
-// Cor por tipo: segue a sinalização quando dá (extintor vermelho, rota verde...)
-const CORES = {
-  Extintor: '#d4241b',
-  Hidrante: '#1f6fb2',
-  Hidráulica: '#1f6fb2',
-  'Iluminação de emergência': '#d99a00',
-  Elétrica: '#d99a00',
-  'Detector de fumaça': '#7a4fb5',
-  'Detecção e alarme': '#7a4fb5',
-  'Acionador manual': '#e06a00',
-  Compartimentação: '#6b4e2e',
-  Sinalização: '#138a4b',
-}
-const EXTRA = ['#0f766e', '#be185d', '#4d7c0f', '#9a3412', '#475569']
-
-function corDoTipo(tipo) {
-  if (CORES[tipo]) return CORES[tipo]
-  let h = 0
-  for (const c of tipo) h = (h * 31 + c.charCodeAt(0)) >>> 0
-  return EXTRA[h % EXTRA.length]
-}
 
 const STATUS = { ok: ['Em dia', 'pill-ok'], pendente: ['Atenção', 'pill-warn'], vencido: ['Vencido', 'pill-red'] }
 const ZOOMS = [1, 1.5, 2, 3]
 
-export default function Planta({ andar: andarInicial, colocar }) {
+export default function Planta({ andar: andarInicial, colocar, foco }) {
   const nav = useNav()
   const toast = useToast()
   const todos = useElementos()
@@ -46,7 +23,8 @@ export default function Planta({ andar: andarInicial, colocar }) {
   const [andar, setAndar] = useState(andarInicial || andares[0])
   const planta = usePlanta(andar)
   const [zoom, setZoom] = useState(0)
-  const [aberto, setAberto] = useState(null) // id do equipamento com a ficha aberta
+  // `foco`: vindo do QR code, já abre a ficha do equipamento na planta
+  const [aberto, setAberto] = useState(foco || null) // id do equipamento com a ficha aberta
   const [colocando, setColocando] = useState(colocar || null)
   const [escolher, setEscolher] = useState(false)
   const imgRef = useRef(null)
@@ -196,30 +174,58 @@ export default function Planta({ andar: andarInicial, colocar }) {
       {/* Ficha do equipamento com histórico */}
       <BottomSheet open={!!sel} onClose={() => setAberto(null)} label="Equipamento na planta">
         {sel && (
-          <FichaPlanta
+          <FichaEquipamento
             el={sel}
-            onEditar={() => {
-              setAberto(null)
-              nav.push('equipamentoForm', { id: sel.id })
-            }}
-            onMover={() => {
-              setAberto(null)
-              setColocando(sel.id)
-            }}
-            onRemover={() => {
-              posicionar(sel.id, null)
-              setAberto(null)
-              toast(`${sel.id} saiu da planta. Continua cadastrado.`)
-            }}
-            onRegistro={() => {
-              setAberto(null)
-              nav.push('registro', { equipamento: sel.id }, 'modal')
-            }}
             onAbrirRegistro={(codigo) => {
               setAberto(null)
               nav.push('registroDetalhe', { codigo })
             }}
-          />
+          >
+            <div className="ficha-actions">
+              <button
+                type="button"
+                className="chip"
+                onClick={() => {
+                  setAberto(null)
+                  nav.push('equipamentoForm', { id: sel.id })
+                }}
+              >
+                <Pencil size={15} /> Editar
+              </button>
+              <button
+                type="button"
+                className="chip"
+                onClick={() => {
+                  setAberto(null)
+                  setColocando(sel.id)
+                }}
+              >
+                <Move size={15} /> Mover
+              </button>
+              <button
+                type="button"
+                className="chip chip-danger"
+                onClick={() => {
+                  posicionar(sel.id, null)
+                  setAberto(null)
+                  toast(`${sel.id} saiu da planta. Continua cadastrado.`)
+                }}
+              >
+                <Trash2 size={15} /> Tirar da planta
+              </button>
+            </div>
+            <motion.button
+              type="button"
+              className="btn btn-primary"
+              whileTap={{ scale: 0.97 }}
+              onClick={() => {
+                setAberto(null)
+                nav.push('registro', { equipamento: sel.id }, 'modal')
+              }}
+            >
+              <ClipboardPen size={18} /> Fazer um registro
+            </motion.button>
+          </FichaEquipamento>
         )}
       </BottomSheet>
 
@@ -296,81 +302,6 @@ function SemPlanta({ andar }) {
       <button type="button" className="btn btn-primary" onClick={() => input.current.click()} disabled={enviando}>
         {enviando ? <span className="spinner" /> : <FileUp size={18} />} Enviar planta (PDF ou imagem)
       </button>
-    </div>
-  )
-}
-
-function FichaPlanta({ el, onEditar, onMover, onRemover, onRegistro, onAbrirRegistro }) {
-  const st = statusDe(el)
-  const d = diasAte(el.proximaManutencao)
-  const historico = useRegistros().filter((r) => r.itens.includes(el.id))
-
-  return (
-    <div className="equip">
-      <div className="equip-head">
-        <div>
-          <p className="equip-type">
-            <span className="pin-dot pin-dot-static" style={{ '--cor': corDoTipo(el.tipo) }} /> {el.tipo}
-          </p>
-          <h2 className="display equip-id">{el.id}</h2>
-        </div>
-        <span className={`pill ${STATUS[st][1]}`}>{STATUS[st][0]}</span>
-      </div>
-      <p className="equip-detail">{el.detalhe}</p>
-      <dl className="equip-grid">
-        <div>
-          <dt>Local</dt>
-          <dd>{ondeFica(el)}</dd>
-        </div>
-        <div>
-          <dt>Última manutenção</dt>
-          <dd>{el.ultimaInspecao ? formatarData(el.ultimaInspecao) : 'Sem registro'}</dd>
-        </div>
-        <div>
-          <dt>Próxima manutenção</dt>
-          <dd>
-            {el.proximaManutencao ? formatarData(el.proximaManutencao) : 'Sem data'}
-            {Number.isFinite(d) && ` (${d < 0 ? `venceu há ${-d} dias` : d === 0 ? 'hoje' : `em ${d} dias`})`}
-          </dd>
-        </div>
-      </dl>
-
-      <h3 className="section-title">Histórico de registros</h3>
-      {historico.length === 0 ? (
-        <p className="panel-muted">Nenhum registro com este item ainda.</p>
-      ) : (
-        <ul className="hist-mini">
-          {historico.map((r) => (
-            <li key={r.codigo}>
-              <button type="button" onClick={() => onAbrirRegistro(r.codigo)}>
-                <span className="rs-badge">{rotuloRS(r.rs)}</span>
-                <span className="hist-mini-text">
-                  <strong>{RS[r.rs].titulo}</strong>
-                  <span>
-                    {r.codigo}, {formatarData(r.criadoEm.slice(0, 10))}
-                  </span>
-                </span>
-                <span className={`stage-pill stage-${finalizado(r) ? 'fim' : etapaAtual(r).id}`}>{finalizado(r) ? 'Finalizado' : etapaAtual(r).nome}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="ficha-actions">
-        <button type="button" className="chip" onClick={onEditar}>
-          <Pencil size={15} /> Editar
-        </button>
-        <button type="button" className="chip" onClick={onMover}>
-          <Move size={15} /> Mover
-        </button>
-        <button type="button" className="chip chip-danger" onClick={onRemover}>
-          <Trash2 size={15} /> Tirar da planta
-        </button>
-      </div>
-      <motion.button type="button" className="btn btn-primary" whileTap={{ scale: 0.97 }} onClick={onRegistro}>
-        <ClipboardPen size={18} /> Fazer um registro
-      </motion.button>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { equipamentos as seedEquip, instalacoes as seedInst } from '../data/mock'
+import { perfilAtivo } from './perfil'
 
 /*
  * Cadastro editável de equipamentos e instalações (os "elementos"), guardado no navegador.
@@ -11,6 +12,7 @@ import { equipamentos as seedEquip, instalacoes as seedInst } from '../data/mock
  *   responsaveis: ['Carla Menezes'],     // vazio = usa os responsáveis padrão dos alertas
  *   alertas: null | [60, 30, 15, 7],     // dias antes do vencimento; null = usa o padrão
  *   planta: { x, y } | null,             // posição na planta do andar (0 a 1)
+ *   historico: [{ tipo, em, por, texto }],  // cadastro, edições, inspeções e manutenções
  * }
  */
 
@@ -107,7 +109,14 @@ function ler(key, padrao) {
   }
 }
 
-let elementos = ler(KEY, null) || inicial()
+// Histórico inicial: o cadastro e a última manutenção conhecida
+function historicoInicial(e) {
+  const h = [{ tipo: 'cadastro', em: '2026-01-15T09:00:00.000Z', por: 'Carla Menezes', texto: 'Cadastrado no sistema.' }]
+  if (e.ultimaInspecao) h.push({ tipo: 'manutencao', em: `${e.ultimaInspecao}T10:00:00.000Z`, por: 'Carla Menezes', texto: 'Manutenção periódica realizada.' })
+  return h
+}
+
+let elementos = (ler(KEY, null) || inicial()).map((e) => (e.historico ? e : { ...e, historico: historicoInicial(e) }))
 let config = { ...CONFIG_INICIAL, ...ler(KEY_CONFIG, {}) }
 
 function gravar() {
@@ -230,9 +239,34 @@ export function somarMeses(iso, meses) {
 }
 
 /** Cria ou atualiza. `idAntigo` permite trocar o código de um elemento existente. */
-export function salvarElemento(el, idAntigo = el.id) {
-  const existe = elementos.some((e) => e.id === idAntigo)
-  elementos = existe ? elementos.map((e) => (e.id === idAntigo ? { ...e, ...el } : e)) : [...elementos, el]
+function evento(tipo, texto) {
+  return { tipo, em: new Date().toISOString(), por: perfilAtivo().nome, texto }
+}
+
+const comEvento = (e, ev) => ({ ...e, historico: [...(e.historico || []), ev] })
+
+/**
+ * Cria ou atualiza. `idAntigo` permite trocar o código de um elemento existente.
+ * Com `registrar`, a alteração entra no histórico do equipamento (cadastro e edição pelo formulário).
+ */
+export function salvarElemento(el, idAntigo = el.id, { registrar = false } = {}) {
+  const atual = elementos.find((e) => e.id === idAntigo)
+  if (atual) {
+    elementos = elementos.map((e) => {
+      if (e.id !== idAntigo) return e
+      const novo = { ...e, ...el }
+      if (!registrar) return novo
+      return comEvento(novo, evento('edicao', idAntigo !== el.id ? `Cadastro alterado. Código trocado de ${idAntigo} para ${el.id}.` : 'Cadastro alterado.'))
+    })
+  } else {
+    elementos = [...elementos, { ...el, historico: [evento('cadastro', 'Cadastrado no sistema.')] }]
+  }
+  gravar()
+}
+
+/** Inspeção de rotina feita na leitura do QR (não muda as datas de manutenção). */
+export function registrarInspecao(id, texto = 'Inspeção de rotina: em ordem.') {
+  elementos = elementos.map((e) => (e.id === id ? comEvento(e, evento('inspecao', texto)) : e))
   gravar()
 }
 
@@ -249,7 +283,12 @@ export function posicionar(id, planta) {
 /** Marca a manutenção como feita hoje e agenda a próxima pela periodicidade. */
 export function registrarManutencao(id, data) {
   elementos = elementos.map((e) =>
-    e.id === id ? { ...e, ultimaInspecao: data, proximaManutencao: somarMeses(data, e.periodicidade) } : e,
+    e.id === id
+      ? comEvento(
+          { ...e, ultimaInspecao: data, proximaManutencao: somarMeses(data, e.periodicidade) },
+          evento('manutencao', `Manutenção periódica realizada. Próxima em ${somarMeses(data, e.periodicidade).split('-').reverse().join('/')}.`),
+        )
+      : e,
   )
   gravar()
 }
@@ -282,7 +321,10 @@ export function posicionarPorCodigos(andar, marcadores) {
 /** Cadastra vários de uma vez (importação do quantitativo); se o código existe, atualiza. */
 export function salvarVarios(lista) {
   const porId = Object.fromEntries(lista.map((e) => [e.id, e]))
-  elementos = [...elementos.map((e) => (porId[e.id] ? { ...e, ...porId[e.id] } : e)), ...lista.filter((e) => !elementos.some((x) => x.id === e.id))]
+  elementos = [
+    ...elementos.map((e) => (porId[e.id] ? comEvento({ ...e, ...porId[e.id] }, evento('edicao', 'Atualizado pela importação do quantitativo.')) : e)),
+    ...lista.filter((e) => !elementos.some((x) => x.id === e.id)).map((e) => ({ ...e, historico: [evento('cadastro', 'Cadastrado pela importação do quantitativo.')] })),
+  ]
   gravar()
 }
 
